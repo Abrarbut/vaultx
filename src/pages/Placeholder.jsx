@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom"
-import { NAV } from "@/components/layout/AppShell"
+import { NAV } from "@/components/layout/nav"
 
 export default function Placeholder() {
   const { pathname } = useLocation()

@@ -1,9 +1,9 @@
 import { useState } from "react"
 import { NavLink, Outlet, useNavigate } from "react-router-dom"
 import {
-  LayoutDashboard, FileText, KeyRound, Terminal, CreditCard, StickyNote,
-  Image, Archive, Star, ShieldCheck, Activity, Settings, Menu, Search, LogOut, Lock,
+  Settings, Menu, Search, LogOut, Lock,
 } from "lucide-react"
+import { NAV } from "@/components/layout/nav"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
 import { Button } from "@/components/ui/button"
@@ -13,21 +13,6 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-
-export const NAV = [
-  { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/documents", label: "Documents", icon: FileText },
-  { to: "/credentials", label: "Credentials", icon: KeyRound },
-  { to: "/secrets", label: "Developer Secrets", icon: Terminal },
-  { to: "/cards", label: "Payment Cards", icon: CreditCard },
-  { to: "/notes", label: "Secure Notes", icon: StickyNote },
-  { to: "/media", label: "Media & Files", icon: Image },
-  { to: "/archives", label: "Archives", icon: Archive },
-  { to: "/favorites", label: "Favorites", icon: Star },
-  { to: "/security", label: "Security Center", icon: ShieldCheck },
-  { to: "/monitor", label: "System Monitor", icon: Activity },
-  { to: "/settings", label: "Settings", icon: Settings },
-]
 
 export default function AppShell() {
   const [open, setOpen] = useState(false)
@@ -84,12 +69,10 @@ export default function AppShell() {
           </div>
           <div className="flex-1" />
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback>{initial}</AvatarFallback>
-                </Avatar>
-              </Button>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="rounded-full" />}>
+              <Avatar className="h-8 w-8">
+                <AvatarFallback>{initial}</AvatarFallback>
+              </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
