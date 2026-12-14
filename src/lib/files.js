@@ -26,3 +26,26 @@ export function previewKind(name) {
   if (["txt", "md", "csv", "json", "xml", "yaml", "yml"].includes(e)) return "text"
   return null
 }
+export function typeCategory(name) {
+  const e = getExt(name)
+  if (["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(e)) return "image"
+  if (e === "pdf") return "pdf"
+  if (["doc", "docx", "rtf", "txt", "md"].includes(e)) return "document"
+  if (["xls", "xlsx", "csv"].includes(e)) return "spreadsheet"
+  if (["ppt", "pptx"].includes(e)) return "presentation"
+  if (["json", "xml", "yaml", "yml"].includes(e)) return "data"
+  if (["zip", "rar", "7z", "tar", "gz"].includes(e)) return "archive"
+  return "other"
+}
+
+export const TYPE_FILTERS = [
+  ["all", "All types"],
+  ["pdf", "PDF"],
+  ["document", "Documents"],
+  ["spreadsheet", "Spreadsheets"],
+  ["presentation", "Presentations"],
+  ["image", "Images"],
+  ["data", "Data files"],
+  ["archive", "Archives"],
+  ["other", "Other"],
+]
