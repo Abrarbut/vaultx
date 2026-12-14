@@ -1,8 +1,12 @@
 {
-  "compilerOptions": {
-    // "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"]
+    "dev": "BROWSER=google-chrome vite",
+    "build": "vite build",
+    "compilerOptions": {
+        // "baseUrl": ".",
+        "paths": {
+            "@/*": [
+                "./src/*"
+            ]
+        }
     }
-  }
 }
