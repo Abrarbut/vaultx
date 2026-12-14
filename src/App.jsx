@@ -9,6 +9,7 @@ import ForgotPassword from "@/pages/ForgotPassword"
 import UpdatePassword from "@/pages/UpdatePassword"
 import Overview from "@/pages/Overview"
 import Placeholder from "@/pages/Placeholder"
+import Documents from "@/pages/Documents"
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<Overview />} />
+              <Route path="/documents" element={<Documents />} />
               <Route path="*" element={<Placeholder />} />
             </Route>
           </Route>
