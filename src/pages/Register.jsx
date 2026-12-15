@@ -28,9 +28,14 @@ export default function Register() {
     })
     setBusy(false)
     if (error) return toast.error(error.message)
-    if (data.session) return navigate("/")
-    toast.success("Check your email to verify your account, then sign in.")
-    navigate("/login")
+
+if (data.user && data.user.identities?.length === 0) {
+  return toast.error("This email is already registered. Sign in or use Forgot password.")
+}
+
+if (data.session) return navigate("/")
+toast.success("Check your email to verify your account, then sign in.")
+navigate("/login")
   }
 
   return (
