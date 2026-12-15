@@ -15,6 +15,7 @@ import Security from "@/pages/Security"
 import SharedFile from "@/pages/SharedFile"
 import Credentials from "@/pages/Credentials"
 import Secrets from "@/pages/Secrets"
+import Cards from "@/pages/Cards"
 
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
                 <Route path="/security" element={<Security />} />
                 <Route path="/credentials" element={<Credentials />} />
                 <Route path="/secrets" element={<Secrets />} />
+                <Route path="/cards" element={<Cards />} />
                 <Route path="*" element={<Placeholder />} />
               </Route>
             </Route>
