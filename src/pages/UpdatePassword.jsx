@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import PasswordField from "@/components/PasswordField"
+import { isStrong } from "@/lib/password"
 
 export default function UpdatePassword() {
   const navigate = useNavigate()
@@ -14,7 +14,8 @@ export default function UpdatePassword() {
 
   const onSubmit = async (e) => {
     e.preventDefault()
-    if (password.length < 8) return toast.error("Password must be at least 8 characters")
+    if (!isStrong(password))
+      return toast.error("Password must be 12+ characters with upper, lower, number and symbol")
     setBusy(true)
     const { error } = await supabase.auth.updateUser({ password })
     setBusy(false)
@@ -31,11 +32,7 @@ export default function UpdatePassword() {
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="password">New password</Label>
-              <Input id="password" type="password" required value={password}
-                onChange={(e) => setPassword(e.target.value)} />
-            </div>
+            <PasswordField label="New password" value={password} onChange={setPassword} />
             <Button type="submit" className="w-full" disabled={busy}>
               {busy ? "Saving..." : "Update password"}
             </Button>

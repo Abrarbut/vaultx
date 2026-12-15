@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import PasswordField from "@/components/PasswordField"
+import { isStrong } from "@/lib/password"
 
 export default function Register() {
   const navigate = useNavigate()
@@ -16,7 +18,8 @@ export default function Register() {
 
   const onSubmit = async (e) => {
     e.preventDefault()
-    if (password.length < 8) return toast.error("Password must be at least 8 characters")
+    if (!isStrong(password))
+      return toast.error("Password must be 12+ characters with upper, lower, number and symbol")
     setBusy(true)
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -29,13 +32,13 @@ export default function Register() {
     setBusy(false)
     if (error) return toast.error(error.message)
 
-if (data.user && data.user.identities?.length === 0) {
-  return toast.error("This email is already registered. Sign in or use Forgot password.")
-}
+    if (data.user && data.user.identities?.length === 0) {
+      return toast.error("This email is already registered. Sign in or use Forgot password.")
+    }
 
-if (data.session) return navigate("/")
-toast.success("Check your email to verify your account, then sign in.")
-navigate("/login")
+    if (data.session) return navigate("/")
+    toast.success("Check your email to verify your account, then sign in.")
+    navigate("/login")
   }
 
   return (
@@ -55,11 +58,7 @@ navigate("/login")
               <Input id="email" type="email" required value={email}
                 onChange={(e) => setEmail(e.target.value)} />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required value={password}
-                onChange={(e) => setPassword(e.target.value)} />
-            </div>
+            <PasswordField value={password} onChange={setPassword} />
             <Button type="submit" className="w-full" disabled={busy}>
               {busy ? "Creating..." : "Create account"}
             </Button>
