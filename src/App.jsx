@@ -10,6 +10,7 @@ import UpdatePassword from "@/pages/UpdatePassword"
 import Overview from "@/pages/Overview"
 import Placeholder from "@/pages/Placeholder"
 import Documents from "@/pages/Documents"
+import SharedFile from "@/pages/SharedFile"
 
 export default function App() {
   return (
@@ -20,7 +21,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/update-password" element={<UpdatePassword />} />
-
+          <Route path="/s/:token" element={<SharedFile />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<Overview />} />
