@@ -1,17 +1,13 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
-export default function PromptDialog({ prompt, onClose }) {
-  const [value, setValue] = useState("")
+function PromptForm({ prompt, onClose }) {
+  const [value, setValue] = useState(prompt.initial ?? "")
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    if (prompt) setValue(prompt.initial ?? "")
-  }, [prompt])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -24,17 +20,29 @@ export default function PromptDialog({ prompt, onClose }) {
   }
 
   return (
+    <form onSubmit={submit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>{prompt.title}</DialogTitle>
+      </DialogHeader>
+      <Input autoFocus value={value} maxLength={255} onChange={(e) => setValue(e.target.value)} />
+      <DialogFooter>
+        <Button type="submit" disabled={busy}>Save</Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+export default function PromptDialog({ prompt, onClose }) {
+  return (
     <Dialog open={!!prompt} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm">
-        <form onSubmit={submit} className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>{prompt?.title}</DialogTitle>
-          </DialogHeader>
-          <Input autoFocus value={value} maxLength={255} onChange={(e) => setValue(e.target.value)} />
-          <DialogFooter>
-            <Button type="submit" disabled={busy}>Save</Button>
-          </DialogFooter>
-        </form>
+        {prompt && (
+          <PromptForm
+            key={`${prompt.title}\0${prompt.initial ?? ""}`}
+            prompt={prompt}
+            onClose={onClose}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
