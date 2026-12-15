@@ -13,6 +13,8 @@ import Placeholder from "@/pages/Placeholder"
 import Documents from "@/pages/Documents"
 import Security from "@/pages/Security"
 import SharedFile from "@/pages/SharedFile"
+import Credentials from "@/pages/Credentials"
+
 
 export default function App() {
   return (
@@ -31,6 +33,7 @@ export default function App() {
                 <Route path="/" element={<Overview />} />
                 <Route path="/documents" element={<Documents />} />
                 <Route path="/security" element={<Security />} />
+                <Route path="/credentials" element={<Credentials />} />
                 <Route path="*" element={<Placeholder />} />
               </Route>
             </Route>
