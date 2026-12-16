@@ -9,6 +9,7 @@ import {
   Archive,
   Star,
   ShieldCheck,
+  DatabaseBackup,
   Activity,
   Settings,
 } from "lucide-react"
@@ -24,6 +25,7 @@ export const NAV = [
   { to: "/archives", label: "Archives", icon: Archive },
   { to: "/favorites", label: "Favorites", icon: Star },
   { to: "/security", label: "Security Center", icon: ShieldCheck },
+  { to: "/backup", label: "Backup & Recovery", icon: DatabaseBackup },
   { to: "/monitor", label: "System Monitor", icon: Activity },
   { to: "/settings", label: "Settings", icon: Settings },
 ]
