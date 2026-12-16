@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  AccountPanel, LockPanel, MasterPanel, MfaPanel, PasswordPanel, SessionsPanel,
+} from "@/components/security/SecurityPanels"
 
 const WEAK = "Use 12+ characters with upper, lower, number and symbol"
 
@@ -168,6 +171,14 @@ export default function Security() {
           </CardContent>
         </Card>
       )}
+      <div className="max-w-lg space-y-6">
+        <AccountPanel />
+        {(status === "locked" || status === "unlocked") && <MasterPanel />}
+        <LockPanel />
+        <MfaPanel />
+        <PasswordPanel />
+        <SessionsPanel />
+      </div>
     </div>
   )
 }
