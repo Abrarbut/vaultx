@@ -20,7 +20,7 @@ import ShareDialog from "@/components/documents/ShareDialog"
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
 
 
-export default function Documents() {
+export default function Documents({ title = "Documents", only = null }) {
     const { user } = useAuth()
     const inputRef = useRef(null)
 
@@ -87,13 +87,14 @@ export default function Documents() {
         return out
     }, [folders, folderId])
 
-    const filtering = !!(search.trim() || typeFilter !== "all" || tagFilter || favOnly)
+    const filtering = !!(search.trim() || typeFilter !== "all" || tagFilter || favOnly || only)
 
     const visibleDocs = useMemo(() => {
         const q = search.trim().toLowerCase()
         const list = docs.filter(
             (d) =>
                 (filtering || d.folder_id === folderId) &&
+                (!only || only.includes(typeCategory(d.name))) &&
                 d.name.toLowerCase().includes(q) &&
                 (typeFilter === "all" || typeCategory(d.name) === typeFilter) &&
                 (!tagFilter || docTags.some((x) => x.document_id === d.id && x.tag_id === tagFilter)) &&
@@ -106,7 +107,7 @@ export default function Documents() {
             if (key === "size") return (a.size_bytes - b.size_bytes) * m
             return (new Date(a.created_at) - new Date(b.created_at)) * m
         })
-    }, [docs, docTags, folderId, search, typeFilter, tagFilter, favOnly, sort, filtering])
+    }, [docs, docTags, folderId, search, typeFilter, tagFilter, favOnly, sort, filtering, only])
 
     const visibleFolders = filtering ? [] : folders.filter((f) => f.parent_id === folderId)
     const selected = docs.find((d) => d.id === selectedId) ?? null
@@ -231,7 +232,7 @@ export default function Documents() {
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Documents</h1>
+                <h1 className="text-2xl font-semibold">{title}</h1>
                 <div className="flex gap-2">
                     <Button variant="outline" onClick={newFolder}><FolderPlus className="mr-2 h-4 w-4" />New folder</Button>
                     <Button onClick={() => inputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Upload</Button>

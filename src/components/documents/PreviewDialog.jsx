@@ -47,6 +47,8 @@ function PreviewBody({ doc }) {
             No preview for this file type. Use Download.
           </p>
         )}
+        {url && kind === "audio" && <audio controls src={url} className="w-full" />}
+        {url && kind === "video" && <video controls src={url} className="max-h-[65vh] w-full" />}
       </div>
     </>
   )

@@ -18,17 +18,21 @@ export function fmtBytes(b) {
   if (b < 1024 ** 3) return `${(b / 1024 ** 2).toFixed(1)} MB`
   return `${(b / 1024 ** 3).toFixed(2)} GB`
 }
-
 export function previewKind(name) {
   const e = getExt(name)
   if (["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(e)) return "image"
+  if (["mp3", "wav", "ogg", "m4a", "flac"].includes(e)) return "audio"
+  if (["mp4", "webm", "mov"].includes(e)) return "video"
   if (e === "pdf") return "pdf"
   if (["txt", "md", "csv", "json", "xml", "yaml", "yml"].includes(e)) return "text"
   return null
 }
+
 export function typeCategory(name) {
   const e = getExt(name)
   if (["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(e)) return "image"
+  if (["mp3", "wav", "ogg", "m4a", "flac"].includes(e)) return "audio"
+  if (["mp4", "webm", "mov", "mkv"].includes(e)) return "video"
   if (e === "pdf") return "pdf"
   if (["doc", "docx", "rtf", "txt", "md"].includes(e)) return "document"
   if (["xls", "xlsx", "csv"].includes(e)) return "spreadsheet"
@@ -45,6 +49,8 @@ export const TYPE_FILTERS = [
   ["spreadsheet", "Spreadsheets"],
   ["presentation", "Presentations"],
   ["image", "Images"],
+  ["audio", "Audio"],
+  ["video", "Video"],
   ["data", "Data files"],
   ["archive", "Archives"],
   ["other", "Other"],

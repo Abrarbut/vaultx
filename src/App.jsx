@@ -16,6 +16,7 @@ import SharedFile from "@/pages/SharedFile"
 import Credentials from "@/pages/Credentials"
 import Secrets from "@/pages/Secrets"
 import Cards from "@/pages/Cards"
+import Notes from "@/pages/Notes"
 
 
 export default function App() {
@@ -38,6 +39,9 @@ export default function App() {
                 <Route path="/credentials" element={<Credentials />} />
                 <Route path="/secrets" element={<Secrets />} />
                 <Route path="/cards" element={<Cards />} />
+                <Route path="/notes" element={<Notes />} />
+                <Route path="/media" element={<Documents key="media" title="Media & Files" only={["image", "audio", "video"]} />} />
+                <Route path="/archives" element={<Documents key="archives" title="Archives" only={["archive"]} />} />
                 <Route path="*" element={<Placeholder />} />
               </Route>
             </Route>

@@ -1,0 +1,268 @@
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Link } from "react-router-dom"
+import { toast } from "sonner"
+import Markdown from "react-markdown"
+import { ArrowLeft, Eye, Lock, Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
+import { useVault } from "@/context/VaultContext"
+import {
+  deleteNote, listNotes, revealNote, saveNote, setNoteFavorite,
+} from "@/lib/notes"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent } from "@/components/ui/card"
+
+const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
+const parseTags = (s) =>
+  [...new Set(s.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 10)
+
+const mdCls =
+  "space-y-2 text-sm [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:text-xl [&_h2]:font-semibold " +
+  "[&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 " +
+  "[&_pre]:overflow-auto [&_pre]:rounded [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono " +
+  "[&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3"
+
+export default function Notes() {
+  const vault = useVault()
+  const unlocked = vault.status === "unlocked"
+  const ver = useRef(0)
+
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState("")
+  const [folder, setFolder] = useState("all")
+  const [favOnly, setFavOnly] = useState(false)
+  const [draft, setDraft] = useState(null) // { id, title, folder, tags, body }
+  const [dirty, setDirty] = useState(false)
+  const [status, setStatus] = useState("")
+  const [preview, setPreview] = useState(false)
+
+  useEffect(() => {
+    listNotes()
+      .then(setItems)
+      .catch((e) => toast.error(e.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    if (!unlocked) { setDraft(null); setDirty(false); setStatus("") }
+  }, [unlocked])
+
+  const flush = async () => {
+    const v = ver.current
+    setStatus("Saving...")
+    const saved = await saveNote(
+      vault,
+      {
+        id: draft.id,
+        title: draft.title.trim() || "Untitled",
+        folder: draft.folder.trim(),
+        tags: parseTags(draft.tags),
+      },
+      draft.body
+    )
+    setItems((l) => l.map((x) => (x.id === saved.id ? saved : x)))
+    if (ver.current === v) setDirty(false)
+    setStatus("Saved")
+  }
+
+  // Autosave
+  useEffect(() => {
+    if (!dirty || !draft) return
+    const t = setTimeout(() => {
+      flush().catch((e) => { setStatus("Save failed"); toast.error(e.message) })
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [draft, dirty])
+
+  const folders = useMemo(
+    () => [...new Set(items.map((n) => n.folder).filter(Boolean))].sort(),
+    [items]
+  )
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return items.filter(
+      (n) =>
+        (folder === "all" || n.folder === folder) &&
+        (!favOnly || n.is_favorite) &&
+        (!q || n.title.toLowerCase().includes(q) || n.tags.some((t) => t.includes(q)))
+    )
+  }, [items, search, folder, favOnly])
+
+  if (!unlocked)
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold">Secure Notes</h1>
+        <Card className="max-w-lg">
+          <CardContent className="flex items-center gap-3 pt-6">
+            <Lock className="h-5 w-5 shrink-0" />
+            <p className="text-sm">
+              The vault is locked. <Link to="/security" className="underline">Unlock it in Security Center</Link>.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    )
+
+  const edit = (k) => (e) => {
+    ver.current++
+    setDraft((d) => ({ ...d, [k]: e.target.value }))
+    setDirty(true)
+  }
+
+  const guard = async () => {
+    if (dirty && draft) {
+      try { await flush() } catch (e) { toast.error(e.message); return false }
+    }
+    return true
+  }
+
+  const open = async (n) => {
+    if (n.id === draft?.id || !(await guard())) return
+    try {
+      const body = await revealNote(vault, n)
+      setDraft({ id: n.id, title: n.title, folder: n.folder ?? "", tags: n.tags.join(", "), body })
+      setDirty(false); setStatus(""); setPreview(false)
+    } catch (e) { toast.error(e.message) }
+  }
+
+  const create = async () => {
+    if (!(await guard())) return
+    try {
+      const saved = await saveNote(vault, { title: "Untitled", folder: "", tags: [] }, "")
+      setItems((l) => [saved, ...l])
+      setDraft({ id: saved.id, title: saved.title, folder: "", tags: "", body: "" })
+      setDirty(false); setStatus(""); setPreview(false)
+    } catch (e) { toast.error(e.message) }
+  }
+
+  const toggleFav = async (n) => {
+    try {
+      const u = await setNoteFavorite(n.id, !n.is_favorite)
+      setItems((l) => l.map((x) => (x.id === u.id ? u : x)))
+    } catch (e) { toast.error(e.message) }
+  }
+
+  const remove = async (n) => {
+    if (!confirm(`Delete "${n.title}"? This cannot be undone.`)) return
+    try {
+      await deleteNote(n.id)
+      setItems((l) => l.filter((x) => x.id !== n.id))
+      if (draft?.id === n.id) { setDraft(null); setDirty(false) }
+    } catch (e) { toast.error(e.message) }
+  }
+
+  const current = items.find((n) => n.id === draft?.id)
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Secure Notes</h1>
+        <Button onClick={create}><Plus className="mr-2 h-4 w-4" />New note</Button>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
+        {/* list */}
+        <div className={`space-y-2 ${draft ? "hidden md:block" : ""}`}>
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Search title or tag" value={search}
+              onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <div className="flex gap-2">
+            <select className={`${selectCls} flex-1`} value={folder} onChange={(e) => setFolder(e.target.value)}>
+              <option value="all">All folders</option>
+              {folders.map((f) => <option key={f} value={f}>{f}</option>)}
+            </select>
+            <Button variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
+              <Star className="h-4 w-4" />
+            </Button>
+          </div>
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading...</p>
+          ) : visible.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No notes.</p>
+          ) : (
+            visible.map((n) => (
+              <div key={n.id} onClick={() => open(n)}
+                className={`cursor-pointer rounded-lg border p-3 hover:bg-muted ${
+                  n.id === draft?.id ? "bg-muted" : ""
+                }`}>
+                <div className="flex items-start gap-1">
+                  <p className="min-w-0 flex-1 truncate text-sm font-medium">{n.title}</p>
+                  {n.is_favorite && <Star className="h-4 w-4 shrink-0 fill-yellow-400 text-yellow-400" />}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {n.folder ? `${n.folder} · ` : ""}{new Date(n.updated_at).toLocaleDateString()}
+                </p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {n.tags.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* editor */}
+        <div className={draft ? "" : "hidden md:block"}>
+          {!draft ? (
+            <p className="text-sm text-muted-foreground">Select a note or create a new one.</p>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="icon" className="md:hidden"
+                  onClick={async () => { if (await guard()) setDraft(null) }}>
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+                <Input className="text-base font-medium" placeholder="Title (not encrypted)"
+                  maxLength={255} value={draft.title} onChange={edit("title")} />
+                <Button variant="outline" size="icon" title={preview ? "Edit" : "Preview"}
+                  onClick={() => setPreview((p) => !p)}>
+                  {preview ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+                {current && (
+                  <>
+                    <Button variant="ghost" size="icon" onClick={() => toggleFav(current)}>
+                      <Star className={`h-4 w-4 ${current.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => remove(current)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Input placeholder="Folder (not encrypted)" maxLength={100}
+                  value={draft.folder} onChange={edit("folder")} />
+                <Input placeholder="Tags, comma separated" value={draft.tags} onChange={edit("tags")} />
+              </div>
+              {preview ? (
+                <div className={`min-h-[50vh] rounded-md border p-3 ${mdCls}`}>
+                  <Markdown
+                    components={{
+                      a: (p) => <a {...p} target="_blank" rel="noopener noreferrer" />,
+                    }}
+                  >
+                    {draft.body || "*Nothing to preview*"}
+                  </Markdown>
+                </div>
+              ) : (
+                <textarea
+                  className="min-h-[50vh] w-full rounded-md border bg-background p-3 font-mono text-sm"
+                  placeholder="Write in Markdown. Body is encrypted."
+                  spellCheck={false}
+                  value={draft.body}
+                  onChange={edit("body")}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">
+                {dirty && status !== "Saving..." ? "Unsaved changes..." : status}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
