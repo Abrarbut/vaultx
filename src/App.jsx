@@ -18,6 +18,7 @@ import Secrets from "@/pages/Secrets"
 import Cards from "@/pages/Cards"
 import Notes from "@/pages/Notes"
 import Monitor from "@/pages/Monitor"
+import Backup from "@/pages/Backup"
 
 
 export default function App() {
@@ -44,6 +45,7 @@ export default function App() {
                 <Route path="/media" element={<Documents key="media" title="Media & Files" only={["image", "audio", "video"]} />} />
                 <Route path="/archives" element={<Documents key="archives" title="Archives" only={["archive"]} />} />
                 <Route path="/monitor" element={<Monitor />} />
+                <Route path="/backup" element={<Backup />} />
                 <Route path="*" element={<Placeholder />} />
               </Route>
             </Route>
