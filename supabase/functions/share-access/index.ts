@@ -64,10 +64,24 @@ Deno.serve(async (req) => {
     return json({ error: "Link unavailable" }, 404)
 
   if (link.password_hash) {
+    if (link.locked_until && new Date(link.locked_until) > new Date())
+      return json({ error: "Too many attempts. Try again in 15 minutes.", needsPassword: true }, 429)
     if (!body.password) return json({ needsPassword: true })
     const [salt, hash] = link.password_hash.split(":")
-    if (!safeEqual(await pbkdf2(body.password, salt), hash))
+    if (!safeEqual(await pbkdf2(body.password, salt), hash)) {
+      const fails = (link.failed_attempts ?? 0) + 1
+      await admin
+        .from("share_links")
+        .update(
+          fails >= 5
+            ? { failed_attempts: 0, locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString() }
+            : { failed_attempts: fails }
+        )
+        .eq("id", link.id)
       return json({ error: "Wrong password", needsPassword: true }, 401)
+    }
+    if (link.failed_attempts)
+      await admin.from("share_links").update({ failed_attempts: 0 }).eq("id", link.id)
   }
 
   const doc = link.documents

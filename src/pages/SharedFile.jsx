@@ -15,7 +15,10 @@ export default function SharedFile() {
   const applyShareResult = (r) => {
     if (r.url) return setState({ phase: "ready", file: r })
     if (r.needsPassword)
-      return setState({ phase: "password", error: r.status === 401 ? "Wrong password" : "" })
+      return setState({
+        phase: "password",
+        error: r.status === 401 ? "Wrong password" : r.status === 429 ? r.error : "",
+      })
     setState({ phase: "error" })
   }
 

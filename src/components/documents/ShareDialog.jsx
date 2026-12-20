@@ -69,7 +69,7 @@ function ShareBody({ doc }) {
       <div className="space-y-3">
         <div className="space-y-1">
           <p className="text-sm font-medium">Expires in</p>
-          <select className={selectCls} value={hours} onChange={(e) => setHours(e.target.value)}>
+          <select aria-label="Expires in" className={selectCls} value={hours} onChange={(e) => setHours(e.target.value)}>
             <option value={1}>1 hour</option>
             <option value={24}>1 day</option>
             <option value={168}>7 days</option>
@@ -85,7 +85,7 @@ function ShareBody({ doc }) {
 
         <div className="space-y-1">
           <p className="text-sm font-medium">Password (optional)</p>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input aria-label="Password (optional)" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
 
         <label className="flex items-start gap-2 text-sm">
@@ -105,8 +105,8 @@ function ShareBody({ doc }) {
             Copy this now. It will not be shown again.
           </p>
           <div className="flex gap-2">
-            <Input readOnly value={newUrl} onFocus={(e) => e.target.select()} />
-            <Button variant="outline" size="icon" onClick={copy}><Copy className="h-4 w-4" /></Button>
+            <Input aria-label="Share link URL" readOnly value={newUrl} onFocus={(e) => e.target.select()} />
+            <Button variant="outline" size="icon" aria-label="Copy link" onClick={copy}><Copy className="h-4 w-4" /></Button>
           </div>
         </div>
       )}
