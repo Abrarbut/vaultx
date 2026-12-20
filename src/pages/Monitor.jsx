@@ -153,15 +153,11 @@ export default function Monitor() {
             reported by the providers. Check them in the dashboards:
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm">
-              <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer">
-                Supabase usage <ExternalLink className="ml-1 h-3 w-3" />
-              </a>
+            <Button variant="outline" size="sm" render={<a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" />}>
+              Supabase usage <ExternalLink className="ml-1 h-3 w-3" />
             </Button>
-            <Button asChild variant="outline" size="sm">
-              <a href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer">
-                Cloudflare analytics <ExternalLink className="ml-1 h-3 w-3" />
-              </a>
+            <Button variant="outline" size="sm" render={<a href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" />}>
+              Cloudflare analytics <ExternalLink className="ml-1 h-3 w-3" />
             </Button>
           </div>
         </CardContent>
