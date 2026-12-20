@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
-import { Camera, Lock, Pencil, Plus, ScanLine, Star, Trash2 } from "lucide-react"
+import { Camera, Lock, Pencil, Plus, ScanLine, Search, Star, Trash2 } from "lucide-react"
 import { useVault } from "@/context/VaultContext"
 import {
   CARD_TYPES, deleteCard, listCards, revealCard, saveCard, setCardFavorite,
@@ -119,13 +119,13 @@ function CardDialog({ dialog, onClose, onSave }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Type</Label>
-              <select className={selectCls} value={f.card_type} onChange={set("card_type")}>
+              <select aria-label="Type" className={selectCls} value={f.card_type} onChange={set("card_type")}>
                 {CARD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <Label>Network</Label>
-              <select className={selectCls} value={f.network} onChange={set("network")}>
+              <select aria-label="Network" className={selectCls} value={f.network} onChange={set("network")}>
                 {CARD_NETWORKS.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
@@ -183,7 +183,10 @@ export default function Cards() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [dialog, setDialog] = useState(null)
-  const [details, setDetails] = useState({}) // id -> decrypted fields
+  const [details, setDetails] = useState({})
+  const [search, setSearch] = useState("")
+  const [typeFilter, setTypeFilter] = useState("all")
+  const [favOnly, setFavOnly] = useState(false)
 
   useEffect(() => {
     listCards()
@@ -193,6 +196,16 @@ export default function Cards() {
   }, [])
 
   useEffect(() => { if (!unlocked) { setDetails({}); setDialog(null) } }, [unlocked])
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return items.filter(
+      (c) =>
+        (typeFilter === "all" || c.card_type === typeFilter) &&
+        (!favOnly || c.is_favorite) &&
+        (!q || c.nickname.toLowerCase().includes(q) || (c.issuing_bank ?? "").toLowerCase().includes(q) || c.last_four.includes(q))
+    )
+  }, [items, search, typeFilter, favOnly])
 
   if (!unlocked)
     return (
@@ -249,20 +262,38 @@ export default function Cards() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Payment Cards</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold">Payment Cards</h1>
+          {items.length > 0 && <Badge variant="secondary" className="text-xs">{items.length}</Badge>}
+        </div>
         <Button onClick={() => setDialog({ row: null, secrets: {} })}>
           <Plus className="mr-2 h-4 w-4" />Add
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">Masked records only. Full numbers and CVV are never stored.</p>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-48 flex-1">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input aria-label="Search cards" className="pl-9" placeholder="Search nickname, bank, last 4" value={search}
+            onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <select aria-label="Filter by type" className={selectCls} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+          <option value="all">All types</option>
+          {CARD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <Button aria-label="Show favorites only" variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
+          <Star className="h-4 w-4" />
+        </Button>
+      </div>
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading...</p>
-      ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No cards yet.</p>
+      ) : visible.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{items.length === 0 ? "No cards yet." : "No cards match your filters."}</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {items.map((c) => (
+          {visible.map((c) => (
             <div key={c.id} className="rounded-xl border bg-muted/40 p-4">
               <div className="flex items-start justify-between">
                 <div className="min-w-0">
@@ -270,11 +301,11 @@ export default function Cards() {
                   <p className="truncate text-xs text-muted-foreground">{c.issuing_bank || "No bank"}</p>
                 </div>
                 <div className="flex shrink-0">
-                  <Button variant="ghost" size="icon" onClick={() => toggleFav(c)}>
+                  <Button aria-label="Favorite" variant="ghost" size="icon" onClick={() => toggleFav(c)}>
                     <Star className={`h-4 w-4 ${c.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => remove(c)}><Trash2 className="h-4 w-4" /></Button>
+                  <Button aria-label="Edit" variant="ghost" size="icon" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
+                  <Button aria-label="Delete" variant="ghost" size="icon" onClick={() => remove(c)}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
               <p className="my-3 font-mono text-lg tracking-wider">•••• •••• •••• {c.last_four}</p>
