@@ -80,13 +80,13 @@ function SecretDialog({ dialog, onClose, onSave }) {
             </div>
             <div className="space-y-1">
               <Label>Type</Label>
-              <select className={`${selectCls} w-full`} value={f.secret_type} onChange={set("secret_type")}>
+              <select aria-label="Type" className={`${selectCls} w-full`} value={f.secret_type} onChange={set("secret_type")}>
                 {SECRET_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <Label>Environment</Label>
-              <select className={`${selectCls} w-full`} value={f.environment} onChange={set("environment")}>
+              <select aria-label="Environment" className={`${selectCls} w-full`} value={f.environment} onChange={set("environment")}>
                 {ENVIRONMENTS.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
@@ -233,25 +233,28 @@ export default function Secrets() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Developer Secrets</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold">Developer Secrets</h1>
+          {items.length > 0 && <Badge variant="secondary" className="text-xs">{items.length}</Badge>}
+        </div>
         <Button onClick={() => setDialog({ row: null, value: "" })}><Plus className="mr-2 h-4 w-4" />Add</Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search name, provider, project, tag" value={search}
+          <Input aria-label="Search secrets" className="pl-9" placeholder="Search name, provider, project, tag" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <select className={selectCls} value={env} onChange={(e) => setEnv(e.target.value)}>
+        <select aria-label="Filter by environment" className={selectCls} value={env} onChange={(e) => setEnv(e.target.value)}>
           <option value="all">All environments</option>
           {ENVIRONMENTS.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <select className={selectCls} value={project} onChange={(e) => setProject(e.target.value)}>
+        <select aria-label="Filter by project" className={selectCls} value={project} onChange={(e) => setProject(e.target.value)}>
           <option value="all">All projects</option>
           {projects.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
-        <Button variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
+        <Button aria-label="Show favorites only" variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
           <Star className="h-4 w-4" />
         </Button>
       </div>

@@ -70,7 +70,7 @@ function CredentialDialog({ dialog, onClose, onSave }) {
           </div>
           <div className="space-y-1">
             <Label>Category</Label>
-            <select className={`${selectCls} w-full`} value={f.category} onChange={set("category")}>
+            <select aria-label="Category" className={`${selectCls} w-full`} value={f.category} onChange={set("category")}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
@@ -85,7 +85,7 @@ function CredentialDialog({ dialog, onClose, onSave }) {
                 type={show ? "text" : "password"} autoComplete="new-password"
                 value={f.password} onChange={set("password")}
               />
-              <Button type="button" variant="outline" size="icon" onClick={() => setShow((s) => !s)}>
+              <Button type="button" variant="outline" size="icon" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((s) => !s)}>
                 {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </Button>
               <Button
@@ -222,21 +222,26 @@ export default function Credentials() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Credentials</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold">Credentials</h1>
+          {items.length > 0 && (
+            <Badge variant="secondary" className="text-xs">{items.length}</Badge>
+          )}
+        </div>
         <Button onClick={openNew}><Plus className="mr-2 h-4 w-4" />Add</Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search name, URL or tag" value={search}
+          <Input aria-label="Search credentials" className="pl-9" placeholder="Search name, URL or tag" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <select className={selectCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+        <select aria-label="Filter by category" className={selectCls} value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="all">All categories</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <Button variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
+        <Button aria-label="Show favorites only" variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
           <Star className="h-4 w-4" />
         </Button>
       </div>
