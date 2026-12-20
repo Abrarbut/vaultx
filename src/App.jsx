@@ -1,58 +1,73 @@
+import { lazy, Suspense } from "react"
 import { BrowserRouter, Routes, Route } from "react-router-dom"
 import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider } from "@/context/AuthContext"
 import { VaultProvider } from "@/context/VaultContext"
 import ProtectedRoute from "@/components/ui/ProtectedRoute"
+import ErrorBoundary from "@/components/ErrorBoundary"
 import AppShell from "@/components/layout/AppShell"
 import Login from "@/pages/Login"
 import Register from "@/pages/Register"
 import ForgotPassword from "@/pages/ForgotPassword"
 import UpdatePassword from "@/pages/UpdatePassword"
 import Overview from "@/pages/Overview"
-import Placeholder from "@/pages/Placeholder"
-import Documents from "@/pages/Documents"
-import Security from "@/pages/Security"
-import SharedFile from "@/pages/SharedFile"
-import Credentials from "@/pages/Credentials"
-import Secrets from "@/pages/Secrets"
-import Cards from "@/pages/Cards"
-import Notes from "@/pages/Notes"
-import Monitor from "@/pages/Monitor"
-import Backup from "@/pages/Backup"
+import NotFound from "@/pages/NotFound"
 
+const Documents = lazy(() => import("@/pages/Documents"))
+const Credentials = lazy(() => import("@/pages/Credentials"))
+const Secrets = lazy(() => import("@/pages/Secrets"))
+const Cards = lazy(() => import("@/pages/Cards"))
+const Notes = lazy(() => import("@/pages/Notes"))
+const Security = lazy(() => import("@/pages/Security"))
+const Backup = lazy(() => import("@/pages/Backup"))
+const Monitor = lazy(() => import("@/pages/Monitor"))
+const Settings = lazy(() => import("@/pages/Settings"))
+const Favorites = lazy(() => import("@/pages/Favorites"))
+const SharedFile = lazy(() => import("@/pages/SharedFile"))
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <VaultProvider>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/update-password" element={<UpdatePassword />} />
-            <Route path="/s/:token" element={<SharedFile />} />
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <VaultProvider>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/update-password" element={<UpdatePassword />} />
+              <Route
+                path="/s/:token"
+                element={
+                  <Suspense fallback={<p className="p-4 text-sm" role="status">Loading...</p>}>
+                    <SharedFile />
+                  </Suspense>
+                }
+              />
 
-            <Route element={<ProtectedRoute />}>
-              <Route element={<AppShell />}>
-                <Route path="/" element={<Overview />} />
-                <Route path="/documents" element={<Documents />} />
-                <Route path="/security" element={<Security />} />
-                <Route path="/credentials" element={<Credentials />} />
-                <Route path="/secrets" element={<Secrets />} />
-                <Route path="/cards" element={<Cards />} />
-                <Route path="/notes" element={<Notes />} />
-                <Route path="/media" element={<Documents key="media" title="Media & Files" only={["image", "audio", "video"]} />} />
-                <Route path="/archives" element={<Documents key="archives" title="Archives" only={["archive"]} />} />
-                <Route path="/monitor" element={<Monitor />} />
-                <Route path="/backup" element={<Backup />} />
-                <Route path="*" element={<Placeholder />} />
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppShell />}>
+                  <Route path="/" element={<Overview />} />
+                  <Route path="/documents" element={<Documents />} />
+                  <Route path="/credentials" element={<Credentials />} />
+                  <Route path="/secrets" element={<Secrets />} />
+                  <Route path="/cards" element={<Cards />} />
+                  <Route path="/notes" element={<Notes />} />
+                  <Route path="/media" element={<Documents key="media" title="Media & Files" only={["image", "audio", "video"]} />} />
+                  <Route path="/archives" element={<Documents key="archives" title="Archives" only={["archive"]} />} />
+                  <Route path="/favorites" element={<Favorites />} />
+                  <Route path="/security" element={<Security />} />
+                  <Route path="/backup" element={<Backup />} />
+                  <Route path="/monitor" element={<Monitor />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
               </Route>
-            </Route>
-          </Routes>
-          <Toaster richColors />
-        </VaultProvider>
-      </AuthProvider>
-    </BrowserRouter>
+            </Routes>
+            <Toaster richColors />
+          </VaultProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   )
 }
