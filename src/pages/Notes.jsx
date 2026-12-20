@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 import Markdown from "react-markdown"
-import { ArrowLeft, Eye, Lock, Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
+import { ArrowLeft, Download, Eye, Lock, Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
 import { useVault } from "@/context/VaultContext"
 import {
   deleteNote, listNotes, revealNote, saveNote, setNoteFavorite,
@@ -11,6 +11,19 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
+
+const wordCount = (s) => s.trim() ? s.trim().split(/\s+/).length : 0
+const charCount = (s) => s.length
+
+function exportNote(title, body) {
+  const blob = new Blob([body], { type: "text/markdown" })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = `${title.replace(/[^a-zA-Z0-9._-]/g, "_")}.md`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+}
 
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
 const parseTags = (s) =>
@@ -158,7 +171,10 @@ export default function Notes() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Secure Notes</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold">Secure Notes</h1>
+          {items.length > 0 && <Badge variant="secondary" className="text-xs">{items.length}</Badge>}
+        </div>
         <Button onClick={create}><Plus className="mr-2 h-4 w-4" />New note</Button>
       </div>
 
@@ -167,15 +183,15 @@ export default function Notes() {
         <div className={`space-y-2 ${draft ? "hidden md:block" : ""}`}>
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Search title or tag" value={search}
+            <Input aria-label="Search notes" className="pl-9" placeholder="Search title or tag" value={search}
               onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="flex gap-2">
-            <select className={`${selectCls} flex-1`} value={folder} onChange={(e) => setFolder(e.target.value)}>
+            <select aria-label="Filter by folder" className={`${selectCls} flex-1`} value={folder} onChange={(e) => setFolder(e.target.value)}>
               <option value="all">All folders</option>
               {folders.map((f) => <option key={f} value={f}>{f}</option>)}
             </select>
-            <Button variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
+            <Button aria-label="Show favorites only" variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
               <Star className="h-4 w-4" />
             </Button>
           </div>
@@ -211,11 +227,11 @@ export default function Notes() {
           ) : (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="md:hidden"
+                <Button aria-label="Back to list" variant="ghost" size="icon" className="md:hidden"
                   onClick={async () => { if (await guard()) setDraft(null) }}>
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
-                <Input className="text-base font-medium" placeholder="Title (not encrypted)"
+                <Input aria-label="Title" className="text-base font-medium" placeholder="Title (not encrypted)"
                   maxLength={255} value={draft.title} onChange={edit("title")} />
                 <Button variant="outline" size="icon" title={preview ? "Edit" : "Preview"}
                   onClick={() => setPreview((p) => !p)}>
@@ -223,19 +239,19 @@ export default function Notes() {
                 </Button>
                 {current && (
                   <>
-                    <Button variant="ghost" size="icon" onClick={() => toggleFav(current)}>
+                    <Button aria-label="Favorite" variant="ghost" size="icon" onClick={() => toggleFav(current)}>
                       <Star className={`h-4 w-4 ${current.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => remove(current)}>
+                    <Button aria-label="Delete" variant="ghost" size="icon" onClick={() => remove(current)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </>
                 )}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <Input placeholder="Folder (not encrypted)" maxLength={100}
+                <Input aria-label="Folder" placeholder="Folder (not encrypted)" maxLength={100}
                   value={draft.folder} onChange={edit("folder")} />
-                <Input placeholder="Tags, comma separated" value={draft.tags} onChange={edit("tags")} />
+                <Input aria-label="Tags" placeholder="Tags, comma separated" value={draft.tags} onChange={edit("tags")} />
               </div>
               {preview ? (
                 <div className={`min-h-[50vh] rounded-md border p-3 ${mdCls}`}>
@@ -256,9 +272,20 @@ export default function Notes() {
                   onChange={edit("body")}
                 />
               )}
-              <p className="text-xs text-muted-foreground">
-                {dirty && status !== "Saving..." ? "Unsaved changes..." : status}
-              </p>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{dirty && status !== "Saving..." ? "Unsaved changes..." : status}</span>
+                <div className="flex items-center gap-3">
+                  <span>{wordCount(draft.body)} words · {charCount(draft.body)} chars</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-xs"
+                    onClick={() => exportNote(draft.title, draft.body)}
+                  >
+                    <Download className="mr-1 h-3 w-3" />Export .md
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </div>
