@@ -1,4 +1,4 @@
-import { Download, Eye, FileText, Folder, Info, MoreVertical, Pencil, Star, Trash2 } from "lucide-react"
+import { Download, Eye, FileText, Folder, Info, MoreVertical, Pencil, Share2, Star, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -8,7 +8,7 @@ import { fmtBytes } from "@/lib/files"
 function Menu({ children }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Actions" onClick={(e) => e.stopPropagation()} />}>
         <MoreVertical className="h-4 w-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>
@@ -34,7 +34,7 @@ export function FolderItem({ folder, view, onOpen, onRename, onDelete }) {
   )
 }
 
-export function DocItem({ doc, view, onPreview, onDownload, onDetails, onRename, onFavorite, onDelete }) {
+export function DocItem({ doc, view, onPreview, onDownload, onDetails, onRename, onFavorite, onShare, onDelete }) {
   return (
     <div
       onClick={onDetails}
@@ -58,6 +58,7 @@ export function DocItem({ doc, view, onPreview, onDownload, onDetails, onRename,
         <DropdownMenuItem onClick={onFavorite}>
           <Star className="mr-2 h-4 w-4" />{doc.is_favorite ? "Unfavorite" : "Favorite"}
         </DropdownMenuItem>
+        {onShare && <DropdownMenuItem onClick={onShare}><Share2 className="mr-2 h-4 w-4" />Share</DropdownMenuItem>}
         <DropdownMenuItem onClick={onDelete}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
       </Menu>
     </div>

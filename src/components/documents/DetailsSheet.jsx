@@ -46,6 +46,7 @@ function DetailsBody({
       <div className="space-y-2">
         <p className="text-sm font-medium">Folder</p>
         <select
+          aria-label="Folder"
           className={selectCls}
           value={doc.folder_id ?? ""}
           onChange={(e) => onUpdate(doc.id, { folder_id: e.target.value || null })}
@@ -60,6 +61,7 @@ function DetailsBody({
       <div className="space-y-2">
         <p className="text-sm font-medium">Description</p>
         <Textarea
+          aria-label="Description"
           value={desc}
           rows={3}
           onChange={(e) => setDesc(e.target.value)}
@@ -73,7 +75,7 @@ function DetailsBody({
           {tags.map((t) => (
             <Badge key={t.id} variant="secondary" className="gap-1">
               {t.name}
-              <button onClick={() => onRemoveTag(doc.id, t.id)}><X className="h-3 w-3" /></button>
+              <button aria-label={`Remove tag ${t.name}`} onClick={() => onRemoveTag(doc.id, t.id)}><X className="h-3 w-3" /></button>
             </Badge>
           ))}
         </div>
@@ -85,7 +87,7 @@ function DetailsBody({
             setTagInput("")
           }}
         >
-          <Input placeholder="Add tag" value={tagInput} maxLength={50}
+          <Input aria-label="Add tag" placeholder="Add tag" value={tagInput} maxLength={50}
             onChange={(e) => setTagInput(e.target.value)} />
           <Button type="submit" variant="outline">Add</Button>
         </form>

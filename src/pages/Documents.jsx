@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { ChevronRight, FolderPlus, LayoutGrid, List, Search, Star, Upload } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
@@ -22,6 +23,7 @@ const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
 
 export default function Documents({ title = "Documents", only = null }) {
     const { user } = useAuth()
+    const [params] = useSearchParams()
     const inputRef = useRef(null)
 
     const [shareDoc, setShareDoc] = useState(null)
@@ -33,7 +35,8 @@ export default function Documents({ title = "Documents", only = null }) {
     const [loading, setLoading] = useState(true)
 
     const [folderId, setFolderId] = useState(null)
-    const [search, setSearch] = useState("")
+    const [search, setSearch] = useState(params.get("q") ?? "")
+    useEffect(() => { setSearch(params.get("q") ?? "") }, [params])
     const [typeFilter, setTypeFilter] = useState("all")
     const [tagFilter, setTagFilter] = useState("")
     const [favOnly, setFavOnly] = useState(false)
@@ -223,6 +226,7 @@ export default function Documents({ title = "Documents", only = null }) {
         onDetails: () => setSelectedId(d.id),
         onRename: () => renameDoc(d),
         onFavorite: () => patchDoc(d.id, { is_favorite: !d.is_favorite }),
+        onShare: () => setShareDoc(d),
         onDelete: () => removeDoc(d),
     })
 
@@ -254,17 +258,17 @@ export default function Documents({ title = "Documents", only = null }) {
             <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-48 flex-1">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input className="pl-9" placeholder="Search by filename (all folders)" value={search}
+                    <Input aria-label="Search by filename" className="pl-9" placeholder="Search by filename (all folders)" value={search}
                         onChange={(e) => setSearch(e.target.value)} />
                 </div>
-                <select className={selectCls} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                <select aria-label="Filter by type" className={selectCls} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                     {TYPE_FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
-                <select className={selectCls} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                <select aria-label="Filter by tag" className={selectCls} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
                     <option value="">All tags</option>
                     {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
-                <select className={selectCls} value={sort} onChange={(e) => setSort(e.target.value)}>
+                <select aria-label="Sort" className={selectCls} value={sort} onChange={(e) => setSort(e.target.value)}>
                     <option value="date-desc">Newest</option>
                     <option value="date-asc">Oldest</option>
                     <option value="name-asc">Name A-Z</option>
@@ -272,10 +276,10 @@ export default function Documents({ title = "Documents", only = null }) {
                     <option value="size-desc">Largest</option>
                     <option value="size-asc">Smallest</option>
                 </select>
-                <Button variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
+                <Button aria-label="Show favorites only" variant={favOnly ? "default" : "outline"} size="icon" onClick={() => setFavOnly((v) => !v)}>
                     <Star className="h-4 w-4" />
                 </Button>
-                <Button variant="outline" size="icon" onClick={() => setView(view === "list" ? "grid" : "list")}>
+                <Button aria-label="Switch between list and grid view" variant="outline" size="icon" onClick={() => setView(view === "list" ? "grid" : "list")}>
                     {view === "list" ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
                 </Button>
             </div>
