@@ -8,12 +8,27 @@ const IMAGE = /\.(jpe?g|png|webp)$/i
 const TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" }
 const MAX_PHOTOS = 30
 
+const OFFLINE = "The card reader could not be downloaded. Check your internet connection and try again."
+
+/** A short connection drop should not stop a scan, so try a few times. */
+async function download(load) {
+  for (const wait of [700, 2000, 4000, 0]) {
+    try { return await load() } catch { if (wait) await new Promise((r) => setTimeout(r, wait)) }
+  }
+  throw new Error(OFFLINE)
+}
+const loadReader = () => download(() => import("tesseract.js"))
+const loadUnzip = () => download(() => import("fflate"))
+
+/** Starts the downloads early. A failure here is retried when the scan starts. */
+export const warmUp = () => { Promise.allSettled([loadReader(), loadUnzip()]) }
+
 /** Accepts photos and zip files, returns only the photos. */
 export async function collectPhotos(files) {
   const photos = []
   for (const f of files) {
     if (/\.zip$/i.test(f.name)) {
-      const { unzipSync } = await import("fflate")
+      const { unzipSync } = await loadUnzip()
       const inside = unzipSync(new Uint8Array(await f.arrayBuffer()), {
         filter: (e) => IMAGE.test(e.name) && !e.name.startsWith("__MACOSX") && e.originalSize < 25 * 1024 * 1024,
       })
@@ -26,8 +41,8 @@ export async function collectPhotos(files) {
 }
 
 async function startReaders(count) {
-  const { createWorker } = await import("tesseract.js")
-  return Promise.all(Array.from({ length: count }, () => createWorker("eng")))
+  const { createWorker } = await loadReader()
+  return Promise.all(Array.from({ length: count }, () => download(() => createWorker("eng"))))
 }
 
 const SPARSE = "11", BLOCK = "6"

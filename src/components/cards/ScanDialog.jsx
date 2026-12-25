@@ -4,7 +4,7 @@ import { ArrowLeftRight, Camera, RotateCw, ScanLine, Split, Trash2 } from "lucid
 import { useAuth } from "@/context/AuthContext"
 import { useVault } from "@/context/VaultContext"
 import { CARD_NETWORKS, CARD_TYPES, revealCard, saveCard } from "@/lib/cards"
-import { collectPhotos, scanPhotos, validNumber } from "@/lib/cardScan"
+import { collectPhotos, scanPhotos, validNumber, warmUp } from "@/lib/cardScan"
 import { makeCanvas, rotate } from "@/lib/cardVision"
 import { createFolder, listFolders, uploadDocument } from "@/lib/documents"
 import CameraCapture from "@/components/cards/CameraCapture"
@@ -158,13 +158,16 @@ function Scanner({ items, onSaved, onClose }) {
   const [progress, setProgress] = useState([0, 0])
   const [cards, setCards] = useState([])
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(null) // photos kept so a failed scan can be repeated
   const files = useRef(null)
   const alive = useRef(true)
+  useEffect(warmUp, [])
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
   const scan = async (input) => {
     setStage("reading")
     setProgress([0, 0])
+    setFailed(null)
     try {
       const photos = await collectPhotos(input)
       if (photos.length === 0) throw new Error("No photos found. Use JPG, PNG, WebP or a ZIP of them.")
@@ -178,6 +181,7 @@ function Scanner({ items, onSaved, onClose }) {
     } catch (e) {
       if (!alive.current) return
       toast.error(e.message || "The photos could not be read")
+      setFailed(input)
       setShots([])
       setStage("pick")
     }
@@ -276,6 +280,7 @@ function Scanner({ items, onSaved, onClose }) {
         <Button type="button" className="h-20" variant="outline" onClick={() => files.current?.click()}><ScanLine className="mr-2 h-5 w-5" />Upload photos or ZIP</Button>
         <Button type="button" className="h-20" variant="outline" onClick={() => setStage("camera")}><Camera className="mr-2 h-5 w-5" />Use camera</Button>
       </div>
+      {failed && <Button type="button" className="w-full" onClick={() => scan(failed)}>Try again with the same photos</Button>}
       <input ref={files} type="file" multiple hidden accept="image/jpeg,image/png,image/webp,.zip,application/zip"
         onChange={(e) => { const l = [...e.target.files]; e.target.value = ""; if (l.length) scan(l) }} />
     </div>
