@@ -98,7 +98,7 @@ export default function Cards() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-auto sm:min-w-48 sm:flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input aria-label="Search cards" className="pl-9" placeholder="Search nickname, bank, last 4" value={search}
+          <Input type="search" autoComplete="off" aria-label="Search cards" className="pl-9" placeholder="Search nickname, bank, last 4" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
         <select aria-label="Filter by type" className={selectCls} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>

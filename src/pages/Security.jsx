@@ -32,7 +32,7 @@ function OldItemsCard() {
           </p>
           <div className="space-y-2">
             <Label htmlFor="old-secret">{recovery ? "Recovery code" : "Old master password"}</Label>
-            <Input id="old-secret" type={recovery ? "text" : "password"} autoComplete="off" required value={secret}
+            <Input id="old-secret" type={recovery ? "text" : "password"} autoComplete="new-password" required value={secret}
               onChange={(e) => setSecret(e.target.value)} />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Working..." : "Bring back my items"}</Button>

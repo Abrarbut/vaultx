@@ -164,7 +164,7 @@ export default function Backup() {
         <Input aria-label="Backup file" type="file" accept=".vaultx,.zip,.json"
           onChange={(e) => { setFile(e.target.files[0] ?? null); setReport([]) }} />
         {file && !isZip && (
-          <Input aria-label="Password of the backup file" type="password" placeholder="Backup password" autoComplete="off"
+          <Input aria-label="Password of the backup file" type="password" placeholder="Backup password" autoComplete="new-password"
             value={restorePw} onChange={(e) => setRestorePw(e.target.value)} />
         )}
         <div className="flex gap-2">

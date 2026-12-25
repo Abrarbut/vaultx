@@ -85,7 +85,8 @@ function ShareBody({ doc }) {
 
         <div className="space-y-1">
           <p className="text-sm font-medium">Password (optional)</p>
-          <Input aria-label="Password (optional)" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          {/* "new-password" stops the browser from filling in the login password here */}
+          <Input aria-label="Password (optional)" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
 
         <label className="flex items-start gap-2 text-sm">

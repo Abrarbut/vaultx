@@ -216,7 +216,7 @@ export default function Credentials() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-auto sm:min-w-48 sm:flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input aria-label="Search credentials" className="pl-9" placeholder="Search name, URL or tag" value={search}
+          <Input type="search" autoComplete="off" aria-label="Search credentials" className="pl-9" placeholder="Search name, URL or tag" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
         <select aria-label="Filter by category" className={`${selectCls} min-w-0 flex-1 sm:flex-none`} value={category} onChange={(e) => setCategory(e.target.value)}>

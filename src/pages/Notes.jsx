@@ -181,7 +181,7 @@ export default function Notes() {
         <div className={`space-y-2 ${draft ? "hidden md:block" : ""}`}>
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input aria-label="Search notes" className="pl-9" placeholder="Search title or tag" value={search}
+            <Input type="search" autoComplete="off" aria-label="Search notes" className="pl-9" placeholder="Search title or tag" value={search}
               onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="flex gap-2">

@@ -77,7 +77,7 @@ export default function SharedFile() {
               onSubmit={(e) => { e.preventDefault(); fetchShare(password) }}
             >
               <p className="flex items-center gap-2 text-sm"><Lock className="h-4 w-4" />Password required</p>
-              <Input aria-label="Password" type="password" autoFocus value={password}
+              <Input aria-label="Password" type="password" autoComplete="new-password" autoFocus value={password}
                 onChange={(e) => setPassword(e.target.value)} />
               {state.error && <p className="text-sm text-destructive">{state.error}</p>}
               <Button type="submit">Unlock</Button>
