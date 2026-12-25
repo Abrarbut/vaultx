@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   DatabaseBackup,
   Activity,
+  Users,
   Settings,
 } from "lucide-react"
 
@@ -26,6 +27,7 @@ export const NAV = [
   { to: "/favorites", label: "Favorites", icon: Star },
   { to: "/security", label: "Security Center", icon: ShieldCheck },
   { to: "/backup", label: "Backup & Recovery", icon: DatabaseBackup },
-  { to: "/monitor", label: "System Monitor", icon: Activity },
+  { to: "/admin", label: "Admin", icon: Users, adminOnly: true },
+  { to: "/monitor", label: "System Monitor", icon: Activity, adminOnly: true },
   { to: "/settings", label: "Settings", icon: Settings },
 ]

@@ -501,6 +501,12 @@
       "verify_jwt": false,
       "import_map": "./functions/share-access/deno.json",
       "entrypoint": "./functions/share-access/index.ts"
+    },
+    // The function checks the user's token itself (and requires 2FA when enabled).
+    "delete-account": {
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint": "./functions/delete-account/index.ts"
     }
   }
 }

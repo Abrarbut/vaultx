@@ -1,10 +1,12 @@
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { NavLink, Outlet, useNavigate } from "react-router-dom"
 import {
   Lock, Menu, Search, LogOut, Settings, Shield, ShieldCheck, Unlock,
 } from "lucide-react"
 import { NAV } from "@/components/layout/nav"
 import { supabase } from "@/lib/supabase"
+import { recordVisit } from "@/lib/admin"
+import { isAdmin } from "@/lib/monitor"
 import { useAuth } from "@/context/AuthContext"
 import { useVault } from "@/context/VaultContext"
 import { Button } from "@/components/ui/button"
@@ -22,6 +24,14 @@ export default function AppShell() {
   const { user } = useAuth()
   const { status: vaultStatus, lock } = useVault()
   const navigate = useNavigate()
+  const [admin, setAdmin] = useState(false)
+
+  // Only hides the links. The database itself refuses admin data to everyone else.
+  useEffect(() => {
+    recordVisit()
+    isAdmin().then(setAdmin).catch(() => setAdmin(false))
+  }, [user?.id])
+
   const initial = (user?.email?.[0] ?? "U").toUpperCase()
 
   const signOut = async () => {
@@ -59,7 +69,7 @@ export default function AppShell() {
           )}
         </div>
         <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto p-2">
-          {NAV.map(({ to, label, icon: Icon }) => (
+          {NAV.filter((n) => admin || !n.adminOnly).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

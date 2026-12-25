@@ -20,6 +20,8 @@ const Cards = lazy(() => import("@/pages/Cards"))
 const Notes = lazy(() => import("@/pages/Notes"))
 const Security = lazy(() => import("@/pages/Security"))
 const Backup = lazy(() => import("@/pages/Backup"))
+const Admin = lazy(() => import("@/pages/Admin"))
+const Privacy = lazy(() => import("@/pages/Privacy"))
 const Monitor = lazy(() => import("@/pages/Monitor"))
 const Settings = lazy(() => import("@/pages/Settings"))
 const Favorites = lazy(() => import("@/pages/Favorites"))
@@ -36,6 +38,14 @@ export default function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/update-password" element={<UpdatePassword />} />
+              <Route
+                path="/privacy"
+                element={
+                  <Suspense fallback={<p className="p-4 text-sm" role="status">Loading...</p>}>
+                    <Privacy />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/s/:token"
                 element={
@@ -58,6 +68,7 @@ export default function App() {
                   <Route path="/favorites" element={<Favorites />} />
                   <Route path="/security" element={<Security />} />
                   <Route path="/backup" element={<Backup />} />
+                  <Route path="/admin" element={<Admin />} />
                   <Route path="/monitor" element={<Monitor />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="*" element={<NotFound />} />

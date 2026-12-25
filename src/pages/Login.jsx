@@ -110,6 +110,10 @@ export default function Login() {
             <Link to="/forgot-password" className="underline">Forgot password?</Link>
             <Link to="/register" className="underline">Create account</Link>
           </div>
+          <p className="mt-4 text-xs text-muted-foreground">
+            The VaultX admin can see your email, item counts, storage use and activity, but not your file names or
+            contents. <Link to="/privacy" className="underline">Privacy</Link>
+          </p>
         </CardContent>
       </Card>
     </div>
