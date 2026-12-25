@@ -11,7 +11,8 @@ function Menu({ children }) {
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Actions" onClick={(e) => e.stopPropagation()} />}>
         <MoreVertical className="h-4 w-4" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
+      {/* Without this, choosing an action would also click the row behind the menu. */}
+      <DropdownMenuContent align="end" className="w-40" onClick={(e) => e.stopPropagation()}>{children}</DropdownMenuContent>
     </DropdownMenu>
   )
 }
@@ -20,8 +21,8 @@ export function FolderItem({ folder, view, onOpen, onRename, onDelete }) {
   return (
     <div
       onClick={onOpen}
-      className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-muted ${
-        view === "grid" ? "flex-col text-center" : ""
+      className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 hover:bg-muted ${
+        view === "grid" ? "min-w-0 flex-col text-center [&>div]:w-full" : ""
       }`}
     >
       <Folder className="h-6 w-6 shrink-0 text-primary" />
@@ -38,8 +39,8 @@ export function DocItem({ doc, view, onPreview, onDownload, onDetails, onRename,
   return (
     <div
       onClick={onDetails}
-      className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-muted ${
-        view === "grid" ? "flex-col text-center" : ""
+      className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 hover:bg-muted ${
+        view === "grid" ? "min-w-0 flex-col text-center [&>div]:w-full" : ""
       }`}
     >
       <FileText className="h-6 w-6 shrink-0 text-muted-foreground" />

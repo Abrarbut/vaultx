@@ -35,7 +35,7 @@ function PromptForm({ prompt, onClose }) {
 export default function PromptDialog({ prompt, onClose }) {
   return (
     <Dialog open={!!prompt} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="sm:max-w-sm">
         {prompt && (
           <PromptForm
             key={`${prompt.title}\0${prompt.initial ?? ""}`}

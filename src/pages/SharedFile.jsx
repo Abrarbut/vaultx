@@ -7,6 +7,17 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
+function SharedText({ url }) {
+  const [text, setText] = useState("Loading...")
+  useEffect(() => {
+    let cancelled = false
+    fetch(url).then((r) => r.text()).then((t) => { if (!cancelled) setText(t.slice(0, 200_000)) })
+      .catch(() => { if (!cancelled) setText("Could not load this file.") })
+    return () => { cancelled = true }
+  }, [url])
+  return <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words text-sm">{text}</pre>
+}
+
 export default function SharedFile() {
   const { token } = useParams()
   const [state, setState] = useState({ phase: "loading" })
@@ -48,7 +59,7 @@ export default function SharedFile() {
   const kind = f ? previewKind(f.name) : null
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-3xl">
         <CardHeader><CardTitle>VaultX shared file</CardTitle></CardHeader>
         <CardContent className="space-y-4">
@@ -66,7 +77,7 @@ export default function SharedFile() {
               onSubmit={(e) => { e.preventDefault(); fetchShare(password) }}
             >
               <p className="flex items-center gap-2 text-sm"><Lock className="h-4 w-4" />Password required</p>
-              <Input type="password" autoFocus value={password}
+              <Input aria-label="Password" type="password" autoFocus value={password}
                 onChange={(e) => setPassword(e.target.value)} />
               {state.error && <p className="text-sm text-destructive">{state.error}</p>}
               <Button type="submit">Unlock</Button>
@@ -90,6 +101,9 @@ export default function SharedFile() {
               {kind === "pdf" && !f.allowDownload && (
                 <iframe src={f.url} title={f.name} className="h-[70vh] w-full" />
               )}
+              {kind === "audio" && !f.allowDownload && <audio controls src={f.url} className="w-full" />}
+              {kind === "video" && !f.allowDownload && <video controls src={f.url} className="max-h-[70vh] w-full" />}
+              {kind === "text" && !f.allowDownload && <SharedText url={f.url} />}
               {!f.allowDownload && !kind && (
                 <p className="text-sm text-muted-foreground">No preview available for this file type.</p>
               )}

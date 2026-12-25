@@ -141,7 +141,7 @@ function ShareBody({ doc }) {
 export default function ShareDialog({ doc, onClose }) {
   return (
     <Dialog open={!!doc} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
+      <DialogContent className="sm:max-w-lg">
         {doc && <ShareBody key={doc.id} doc={doc} />}
       </DialogContent>
     </Dialog>

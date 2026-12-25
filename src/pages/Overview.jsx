@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import {
-  Activity, CreditCard, FileText, FolderOpen, KeyRound, Lock,
-  Plus, Shield, ShieldCheck, ShieldX, StickyNote, Star, Terminal,
-  Upload, TrendingUp,
+  Activity, CreditCard, FileText, FolderOpen, KeyRound,
+  Shield, ShieldCheck, ShieldX, StickyNote, Star, Terminal,
+  Upload,
 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
-import { useVault } from "@/context/VaultContext"
 import { fmtBytes } from "@/lib/files"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,9 +18,9 @@ const FREE_TIER_BYTES = 1024 * 1024 * 1024
 function StatCard({ icon: Icon, label, value, sub, to }) {
   const inner = (
     <Card className="transition-colors hover:bg-muted/50">
-      <CardContent className="flex items-center gap-4 p-4">
-        <div className="rounded-lg bg-muted p-2.5">
-          <Icon className="h-5 w-5 text-muted-foreground" />
+      <CardContent className="flex items-center gap-2.5 px-3 sm:gap-3 sm:px-4">
+        <div className="rounded-lg bg-primary/10 p-2 sm:p-2.5">
+          <Icon className="h-5 w-5 text-primary" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-2xl font-bold">{value}</p>
@@ -37,12 +36,12 @@ function StatCard({ icon: Icon, label, value, sub, to }) {
 function QuickAction({ icon: Icon, label, to, onClick }) {
   if (onClick)
     return (
-      <Button variant="outline" className="h-auto flex-col gap-1.5 px-4 py-3" onClick={onClick}>
+      <Button variant="outline" className="h-auto flex-col gap-1.5 bg-card px-2 py-3 sm:px-4" onClick={onClick}>
         <Icon className="h-5 w-5" /><span className="text-xs">{label}</span>
       </Button>
     )
   return (
-    <Button variant="outline" className="h-auto flex-col gap-1.5 px-4 py-3" render={<Link to={to} />}>
+    <Button variant="outline" className="h-auto flex-col gap-1.5 bg-card px-2 py-3 sm:px-4" render={<Link to={to} />} nativeButton={false}>
       <Icon className="h-5 w-5" /><span className="text-xs">{label}</span>
     </Button>
   )
@@ -50,16 +49,13 @@ function QuickAction({ icon: Icon, label, to, onClick }) {
 
 function SecurityStatus() {
   const { user, aal } = useAuth()
-  const { status } = useVault()
   const emailVerified = !!user?.email_confirmed_at
   const mfaEnabled = aal?.nextLevel === "aal2"
-  const vaultSet = status === "locked" || status === "unlocked"
-  const vaultOpen = status === "unlocked"
-  const score = [emailVerified, mfaEnabled, vaultSet].filter(Boolean).length
+  const score = [emailVerified, mfaEnabled].filter(Boolean).length
 
-  const color = score === 3 ? "text-green-600" : score >= 2 ? "text-yellow-600" : "text-red-500"
-  const StatusIcon = score === 3 ? ShieldCheck : score >= 2 ? Shield : ShieldX
-  const label = score === 3 ? "Excellent" : score >= 2 ? "Good" : "Needs attention"
+  const color = score === 2 ? "text-green-600" : score === 1 ? "text-yellow-600" : "text-red-500"
+  const StatusIcon = score === 2 ? ShieldCheck : score === 1 ? Shield : ShieldX
+  const label = score === 2 ? "Excellent" : score === 1 ? "Good" : "Needs attention"
 
   return (
     <Card>
@@ -74,7 +70,7 @@ function SecurityStatus() {
           <StatusIcon className={`h-6 w-6 ${color}`} />
           <div>
             <p className={`font-medium ${color}`}>{label}</p>
-            <p className="text-xs text-muted-foreground">{score}/3 checks passed</p>
+            <p className="text-xs text-muted-foreground">{score}/2 checks passed</p>
           </div>
         </div>
         <div className="space-y-1.5 text-sm">
@@ -88,12 +84,6 @@ function SecurityStatus() {
             <span>Two-factor auth</span>
             <Badge variant={mfaEnabled ? "default" : "secondary"}>
               {mfaEnabled ? "Enabled" : "Off"}
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>Vault encryption</span>
-            <Badge variant={vaultSet ? "default" : "secondary"}>
-              {vaultOpen ? "Unlocked" : vaultSet ? "Locked" : "Not set up"}
             </Badge>
           </div>
         </div>
@@ -156,7 +146,7 @@ export default function Overview() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Overview</h1>
         <Button onClick={() => navigate("/documents")}>
           <Upload className="mr-2 h-4 w-4" />Upload files
@@ -164,7 +154,7 @@ export default function Overview() {
       </div>
 
       {/* Quick Actions */}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
         <QuickAction icon={Upload} label="Upload" to="/documents" />
         <QuickAction icon={KeyRound} label="Add credential" to="/credentials" />
         <QuickAction icon={Terminal} label="Add secret" to="/secrets" />
@@ -175,7 +165,7 @@ export default function Overview() {
 
       {/* Stats Grid */}
       {stats && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
           <StatCard icon={FileText} label="Documents" value={stats.documents} to="/documents" />
           <StatCard icon={KeyRound} label="Credentials" value={stats.credentials} to="/credentials" />
           <StatCard icon={Terminal} label="Secrets" value={stats.secrets} to="/secrets" />

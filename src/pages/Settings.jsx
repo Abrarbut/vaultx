@@ -6,7 +6,6 @@ import {
 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
-import { useVault } from "@/context/VaultContext"
 import { getTheme, setTheme } from "@/lib/theme"
 import { fmtBytes } from "@/lib/files"
 import { Button } from "@/components/ui/button"
@@ -35,7 +34,6 @@ function Panel({ icon: Icon, title, children }) {
 
 export default function Settings() {
   const { user, aal } = useAuth()
-  const { status: vaultStatus, idleMin, setIdleMin } = useVault()
   const navigate = useNavigate()
   const [name, setName] = useState("")
   const [themeVal, setThemeState] = useState(getTheme)
@@ -109,7 +107,7 @@ export default function Settings() {
             <p className="font-medium">{name || user?.email}</p>
             <p className="truncate text-muted-foreground">{user?.email}</p>
             <p className="text-xs text-muted-foreground">
-              Joined {user?.created_at ? new Date(user.created_at).toLocaleDateString() : "—"}
+              Joined {user?.created_at ? new Date(user.created_at).toLocaleDateString() : "-"}
             </p>
           </div>
         </div>
@@ -123,7 +121,7 @@ export default function Settings() {
       {/* Appearance */}
       <Panel icon={Palette} title="Appearance">
         <p className="text-muted-foreground">Choose how VaultX looks on this device.</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {[
             { value: "light", icon: Sun, label: "Light" },
             { value: "dark", icon: Moon, label: "Dark" },
@@ -143,29 +141,6 @@ export default function Settings() {
 
       {/* Vault & Security Preferences */}
       <Panel icon={Shield} title="Security preferences">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-medium">Auto-lock timeout</p>
-            <p className="text-xs text-muted-foreground">Lock the vault after inactivity</p>
-          </div>
-          <select
-            aria-label="Auto-lock timeout"
-            className="h-9 rounded-md border bg-background px-2"
-            value={idleMin}
-            onChange={(e) => setIdleMin(Number(e.target.value))}
-          >
-            {[1, 5, 15, 30].map((m) => <option key={m} value={m}>{m} min</option>)}
-          </select>
-        </div>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-medium">Vault status</p>
-            <p className="text-xs text-muted-foreground">Encryption for credentials, secrets, cards, notes</p>
-          </div>
-          <Badge variant={vaultStatus === "unlocked" ? "default" : "secondary"}>
-            {vaultStatus === "unlocked" ? "Unlocked" : vaultStatus === "locked" ? "Locked" : vaultStatus === "none" ? "Not set up" : "Loading"}
-          </Badge>
-        </div>
         <div className="flex items-center justify-between">
           <div>
             <p className="font-medium">Two-factor authentication</p>
@@ -212,7 +187,7 @@ export default function Settings() {
           <p className="text-muted-foreground">Loading...</p>
         )}
         <div className="flex gap-2">
-          <Button variant="outline" render={<Link to="/backup" />}>
+          <Button variant="outline" render={<Link to="/backup" />} nativeButton={false}>
             <Download className="mr-2 h-4 w-4" />Backup & Export
           </Button>
         </div>
@@ -241,15 +216,13 @@ export default function Settings() {
       <Panel icon={Lock} title="About VaultX">
         <p className="text-muted-foreground">
           VaultX is a secure personal digital vault for documents, credentials, developer
-          secrets, payment cards, and notes. Your sensitive data is encrypted client-side
-          with AES-256-GCM and an Argon2id-derived key.
+          secrets, payment cards, and notes. Passwords, secrets, card details and note text
+          are stored encrypted with AES-256-GCM.
         </p>
         <div className="flex gap-2 text-xs text-muted-foreground">
           <span>Version 1.0.0</span>
           <span>·</span>
           <span>Encryption: AES-256-GCM</span>
-          <span>·</span>
-          <span>KDF: Argon2id</span>
         </div>
       </Panel>
 

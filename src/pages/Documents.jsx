@@ -17,6 +17,7 @@ import PromptDialog from "@/components/documents/PromptDialog"
 import DetailsSheet from "@/components/documents/DetailsSheet"
 import { DocItem, FolderItem } from "@/components/documents/DocItem"
 import IdCardDialog from "@/components/cards/IdCardDialog"
+import { NOTICE } from "@/components/Notices"
 import ShareDialog from "@/components/documents/ShareDialog"
 
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
@@ -132,7 +133,7 @@ export default function Documents({ title = "Documents", only = null }) {
                     setUploads((u) => u.map((x) => (x.id === id ? { ...x, progress: p } : x)))
                 )
                 setDocs((d) => [doc, ...d])
-                toast.success(`Uploaded ${file.name}`)
+                toast.success(only && !only.includes(typeCategory(file.name)) ? `${file.name} was saved in Documents` : `Uploaded ${file.name}`)
             } catch (e) {
                 toast.error(`${file.name}: ${e.message}`)
             } finally {
@@ -237,10 +238,10 @@ export default function Documents({ title = "Documents", only = null }) {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="text-2xl font-semibold">{title}</h1>
                 <div className="flex gap-2">
-                    <Button variant="outline" onClick={newFolder}><FolderPlus className="mr-2 h-4 w-4" />New folder</Button>
+                    {!only && <Button variant="outline" onClick={newFolder}><FolderPlus className="mr-2 h-4 w-4" />New folder</Button>}
                     {only?.includes("image") && (
                         <Button variant="outline" onClick={() => setIdOpen(true)}><IdCard className="mr-2 h-4 w-4" />Add ID card</Button>
                     )}
@@ -261,19 +262,19 @@ export default function Documents({ title = "Documents", only = null }) {
 
             {/* toolbar */}
             <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-48 flex-1">
+                <div className="relative w-full sm:w-auto sm:min-w-48 sm:flex-1">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input aria-label="Search by filename" className="pl-9" placeholder="Search by filename (all folders)" value={search}
                         onChange={(e) => setSearch(e.target.value)} />
                 </div>
-                <select aria-label="Filter by type" className={selectCls} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                <select aria-label="Filter by type" className={`${selectCls} min-w-28 flex-1 sm:flex-none`} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
                     {TYPE_FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
-                <select aria-label="Filter by tag" className={selectCls} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                <select aria-label="Filter by tag" className={`${selectCls} min-w-28 flex-1 sm:flex-none`} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
                     <option value="">All tags</option>
                     {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
-                <select aria-label="Sort" className={selectCls} value={sort} onChange={(e) => setSort(e.target.value)}>
+                <select aria-label="Sort" className={`${selectCls} min-w-28 flex-1 sm:flex-none`} value={sort} onChange={(e) => setSort(e.target.value)}>
                     <option value="date-desc">Newest</option>
                     <option value="date-asc">Oldest</option>
                     <option value="name-asc">Name A-Z</option>
@@ -298,6 +299,7 @@ export default function Documents({ title = "Documents", only = null }) {
                     }`}
             >
                 Drag and drop files here to upload{crumbs.length ? ` into "${crumbs[crumbs.length - 1].name}"` : ""} (max 50 MB each)
+                <span className="mt-1 block text-xs">{NOTICE}</span>
                 <input ref={inputRef} type="file" multiple hidden
                     onChange={(e) => { handleFiles(e.target.files); e.target.value = "" }} />
             </div>

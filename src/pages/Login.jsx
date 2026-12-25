@@ -3,6 +3,7 @@ import { Link, Navigate } from "react-router-dom"
 import { toast } from "sonner"
 import { GOOGLE_LOGIN, supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
+import { NOTICE } from "@/components/Notices"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -45,7 +46,7 @@ export default function Login() {
 
   if (user && needsMfa)
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="flex min-h-dvh items-center justify-center p-4">
         <Card className="w-full max-w-sm">
           <CardHeader><CardTitle>Two-factor authentication</CardTitle></CardHeader>
           <CardContent>
@@ -68,7 +69,7 @@ export default function Login() {
     )
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader><CardTitle>Sign in to VaultX</CardTitle></CardHeader>
         <CardContent>
@@ -115,8 +116,7 @@ export default function Login() {
             <Link to="/register" className="underline">Create account</Link>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">
-            The VaultX admin can see your email, item counts, storage use and activity, but not your file names or
-            contents. <Link to="/privacy" className="underline">Privacy</Link>
+            {NOTICE} The admin also sees your name, email, item counts and activity. <Link to="/privacy" className="underline">Privacy</Link>
           </p>
         </CardContent>
       </Card>

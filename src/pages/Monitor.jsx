@@ -80,7 +80,7 @@ export default function Monitor() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">System Monitor</h1>
         <Button variant="outline" onClick={load} disabled={busy}>
           <RefreshCw className="mr-2 h-4 w-4" />Refresh
@@ -153,10 +153,10 @@ export default function Monitor() {
             reported by the providers. Check them in the dashboards:
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" render={<a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" />}>
+            <Button variant="outline" size="sm" render={<a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" />} nativeButton={false}>
               Supabase usage <ExternalLink className="ml-1 h-3 w-3" />
             </Button>
-            <Button variant="outline" size="sm" render={<a href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" />}>
+            <Button variant="outline" size="sm" render={<a href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" />} nativeButton={false}>
               Cloudflare analytics <ExternalLink className="ml-1 h-3 w-3" />
             </Button>
           </div>
