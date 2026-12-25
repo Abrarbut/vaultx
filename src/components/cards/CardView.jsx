@@ -70,7 +70,7 @@ function Body({ row, secrets }) {
 export default function CardView({ view, onClose }) {
   return (
     <Dialog open={!!view} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">{view && <Body {...view} />}</DialogContent>
+      <DialogContent className="sm:max-w-3xl">{view && <Body {...view} />}</DialogContent>
     </Dialog>
   )
 }

@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext"
 import { createReader, cropCard } from "@/lib/cardScan"
 import { bothSides, rotate } from "@/lib/cardVision"
 import { createFolder, listFolders, uploadDocument } from "@/lib/documents"
+import { NOTICE } from "@/components/Notices"
 import CameraCapture from "@/components/cards/CameraCapture"
 import SidePhoto from "@/components/cards/SidePhoto"
 import { Button } from "@/components/ui/button"
@@ -65,7 +66,7 @@ function IdForm({ onSaved, onClose }) {
         <Label htmlFor="id-name">Name</Label>
         <Input id="id-name" required pattern=".*\S.*" maxLength={100} placeholder="Student card" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
-      <p className="text-xs text-muted-foreground">Saved as a private picture. It is not encrypted with your master password, so you can show it without unlocking the vault.</p>
+      <p className="text-xs text-muted-foreground">Saved as a picture in Media & Files. {NOTICE}</p>
       <Button type="submit" className="w-full" disabled={busy || !(photos.Front || photos.Back)}>{busy ? "Saving..." : "Save ID card"}</Button>
     </form>
   )
@@ -74,7 +75,7 @@ function IdForm({ onSaved, onClose }) {
 export default function IdCardDialog({ open, onSaved, onClose }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader><DialogTitle>Add ID card</DialogTitle></DialogHeader>
         {open && <IdForm onSaved={onSaved} onClose={onClose} />}
       </DialogContent>
