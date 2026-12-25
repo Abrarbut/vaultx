@@ -1,0 +1,328 @@
+// Finds cards in a photo and straightens them. Runs entirely in the browser.
+const WORK = 480
+export const CARD_W = 1280
+export const CARD_H = 807 // ID-1 card ratio, 85.6 x 54 mm
+
+export function makeCanvas(w, h) {
+  const c = document.createElement("canvas")
+  c.width = Math.round(w)
+  c.height = Math.round(h)
+  return c
+}
+
+export async function toCanvas(source, max = 2400) {
+  const bmp = await createImageBitmap(source, { imageOrientation: "from-image" })
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
+  const c = makeCanvas(bmp.width * k, bmp.height * k)
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height)
+  bmp.close()
+  return c
+}
+
+export function rotate(src, quarterTurns) {
+  const q = ((quarterTurns % 4) + 4) % 4
+  if (q === 0) return src
+  const c = q % 2 ? makeCanvas(src.height, src.width) : makeCanvas(src.width, src.height)
+  const x = c.getContext("2d")
+  x.translate(c.width / 2, c.height / 2)
+  x.rotate((q * Math.PI) / 2)
+  x.drawImage(src, -src.width / 2, -src.height / 2)
+  return c
+}
+
+const median = (a) => a.sort((x, y) => x - y)[a.length >> 1]
+
+function otsu(values) {
+  const max = values.reduce((m, v) => Math.max(m, v), 1e-6)
+  const h = new Float64Array(256)
+  for (const v of values) h[Math.min(255, Math.floor((v / max) * 255))]++
+  let total = 0
+  for (let i = 0; i < 256; i++) total += i * h[i]
+  let w = 0, sum = 0, best = 0, at = 0
+  for (let i = 0; i < 256; i++) {
+    w += h[i]
+    if (!w || w === values.length) continue
+    sum += i * h[i]
+    const d = sum / w - (total - sum) / (values.length - w)
+    const score = w * (values.length - w) * d * d
+    if (score > best) { best = score; at = i }
+  }
+  return ((at + 1) / 255) * max
+}
+
+// How different each pixel is from the surface the cards lie on.
+function distances(data, w, h, mode) {
+  const f = mode === "color"
+    ? (i) => { const r = data[i], g = data[i + 1], b = data[i + 2], s = r + g + b + 40; return [(r - g) / s, (b - g) / s] }
+    : (i) => [(data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / 255, 0]
+  const e0 = [], e1 = [], m = Math.round(Math.min(w, h) * 0.04)
+  for (let y = 0; y < h; y += 2)
+    for (let x = 0; x < w; x += 2)
+      if (x < m || y < m || x >= w - m || y >= h - m) {
+        const v = f((y * w + x) * 4)
+        e0.push(v[0]); e1.push(v[1])
+      }
+  const b0 = median(e0), b1 = median(e1)
+  const out = new Float32Array(w * h)
+  for (let i = 0; i < out.length; i++) {
+    const v = f(i * 4)
+    out[i] = Math.hypot(v[0] - b0, v[1] - b1)
+  }
+  return out
+}
+
+function morph(mask, w, h, r, grow) {
+  let src = mask
+  for (const horizontal of [true, false]) {
+    const out = new Uint8Array(src.length)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let v = grow ? 0 : 1
+        for (let d = -r; d <= r; d++) {
+          const X = horizontal ? x + d : x, Y = horizontal ? y : y + d
+          const p = X < 0 || Y < 0 || X >= w || Y >= h ? 0 : src[Y * w + X]
+          if (grow ? p : !p) { v = grow ? 1 : 0; break }
+        }
+        out[y * w + x] = v
+      }
+    src = out
+  }
+  return src
+}
+
+function components(mask, w) {
+  const seen = new Uint8Array(mask.length), list = []
+  for (let s = 0; s < mask.length; s++) {
+    if (!mask[s] || seen[s]) continue
+    const px = [s]
+    seen[s] = 1
+    for (let k = 0; k < px.length; k++) {
+      const p = px[k], x = p % w
+      for (const n of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w])
+        if (n >= 0 && n < mask.length && mask[n] && !seen[n]) { seen[n] = 1; px.push(n) }
+    }
+    list.push(px)
+  }
+  return list
+}
+
+function hull(points) {
+  const p = points.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const half = (list) => {
+    const r = []
+    for (const q of list) {
+      while (r.length > 1 && cross(r[r.length - 2], r[r.length - 1], q) <= 0) r.pop()
+      r.push(q)
+    }
+    r.pop()
+    return r
+  }
+  return [...half(p), ...half(p.reverse())]
+}
+
+function minRect(px, w) {
+  const rows = new Map()
+  for (const p of px) {
+    const x = p % w, y = (p - x) / w, r = rows.get(y)
+    if (!r) rows.set(y, [x, x])
+    else { if (x < r[0]) r[0] = x; if (x > r[1]) r[1] = x }
+  }
+  const pts = []
+  for (const [y, [a, b]] of rows) pts.push([a, y], [b + 1, y], [a, y + 1], [b + 1, y + 1])
+  const H = hull(pts)
+  let best = null, area = 0
+  for (let i = 0; i < H.length; i++) {
+    const a = H[i], b = H[(i + 1) % H.length]
+    area += (a[0] * b[1] - b[0] * a[1]) / 2
+    const t = Math.atan2(b[1] - a[1], b[0] - a[0]), c = Math.cos(t), s = Math.sin(t)
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+    for (const [x, y] of H) {
+      const u = x * c + y * s, v = y * c - x * s
+      x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v)
+    }
+    const A = (x1 - x0) * (y1 - y0)
+    if (!best || A < best.A) {
+      const u = (x0 + x1) / 2, v = (y0 + y1) / 2
+      best = { A, w: x1 - x0, h: y1 - y0, cx: u * c - v * s, cy: u * s + v * c, angle: t }
+    }
+  }
+  return { ...best, fill: Math.abs(area) / best.A, solid: px.length / Math.abs(area) }
+}
+
+const isCard = (r, w, h) => {
+  const ratio = Math.max(r.w, r.h) / Math.min(r.w, r.h)
+  return r.w * r.h > w * h * 0.015 && ratio > 1.35 && ratio < 1.85 && r.fill > 0.86 && r.solid > 0.55
+}
+
+// Cards that touch form one shape. Split it into 2 or 3 and keep that if every part is a card.
+function splitTouching(px, w, h) {
+  for (const count of [2, 3]) {
+    const whole = minRect(px, w), a = whole.angle + (whole.h > whole.w ? Math.PI / 2 : 0)
+    const long = Math.max(whole.w, whole.h)
+    let mid = Array.from({ length: count }, (_, i) => {
+      const o = ((i + 0.5) / count - 0.5) * long
+      return [whole.cx + Math.cos(a) * o, whole.cy + Math.sin(a) * o]
+    })
+    let parts = []
+    for (let turn = 0; turn < 12; turn++) {
+      parts = mid.map(() => [])
+      for (const p of px) {
+        const x = p % w, y = (p - x) / w
+        let near = 0, best = Infinity
+        mid.forEach((m, i) => { const d = (x - m[0]) ** 2 + (y - m[1]) ** 2; if (d < best) { best = d; near = i } })
+        parts[near].push(p)
+      }
+      if (parts.some((q) => q.length === 0)) break
+      mid = parts.map((q) => {
+        let x = 0, y = 0
+        for (const p of q) { x += p % w; y += Math.floor(p / w) }
+        return [x / q.length, y / q.length]
+      })
+    }
+    if (parts.some((q) => q.length < w * h * 0.008)) continue
+    const rects = parts.map((q) => minRect(q, w))
+    if (rects.every((r) => isCard(r, w, h))) return rects
+  }
+  return null
+}
+
+function findRects(mask, w, h) {
+  const found = []
+  const visit = (m, shrink) => {
+    for (const px of components(m, w)) {
+      if (px.length < w * h * 0.008) continue
+      const r = minRect(px, w)
+      r.w += shrink * 2; r.h += shrink * 2
+      const split = isCard(r, w, h) ? [r] : shrink === 0 && splitTouching(px, w, h)
+      if (split) {
+        found.push(...split)
+      } else if (shrink < 9) {
+        // Cards that touch each other: shrink until they come apart.
+        const part = new Uint8Array(m.length)
+        for (const p of px) part[p] = 1
+        visit(morph(part, w, h, 2, false), shrink + 2)
+      }
+    }
+  }
+  visit(mask, 0)
+  return found
+}
+
+function cut(src, r, k) {
+  const long = Math.max(r.w, r.h) * k, short = Math.min(r.w, r.h) * k
+  const c = makeCanvas(CARD_W, CARD_H), x = c.getContext("2d")
+  x.imageSmoothingQuality = "high"
+  x.translate(CARD_W / 2, CARD_H / 2)
+  x.scale(CARD_W / long, CARD_H / short)
+  x.rotate(-(r.angle + (r.h > r.w ? Math.PI / 2 : 0)))
+  x.drawImage(src, -r.cx * k, -r.cy * k)
+  return { canvas: c, pixels: long }
+}
+
+/** Every card found in the photo, straightened to landscape, and how sharp each one is. */
+export function findCards(src) {
+  const k = Math.max(src.width, src.height) / WORK
+  const small = makeCanvas(src.width / k, src.height / k)
+  small.getContext("2d").drawImage(src, 0, 0, small.width, small.height)
+  const { width: w, height: h } = small
+  const { data } = small.getContext("2d").getImageData(0, 0, w, h)
+  let rects = []
+  for (const mode of ["color", "light"]) {
+    const d = distances(data, w, h, mode), t = otsu(d)
+    let mask = Uint8Array.from(d, (v) => (v > t ? 1 : 0))
+    mask = morph(morph(mask, w, h, 2, true), w, h, 2, false) // close gaps left by print
+    mask = morph(morph(mask, w, h, 1, false), w, h, 1, true) // drop specks
+    const r = findRects(mask, w, h)
+    if (r.length > rects.length) rects = r
+    if (rects.length) break
+  }
+  if (rects.length) return rects.map((r) => ({ ...cut(src, r, k), found: true }))
+  // Nothing recognised: assume the photo is already cropped to one card.
+  const land = src.width >= src.height ? src : rotate(src, 1)
+  const c = makeCanvas(CARD_W, (CARD_W * land.height) / land.width)
+  c.getContext("2d").drawImage(land, 0, 0, c.width, c.height)
+  return [{ canvas: c, pixels: land.width, found: false }]
+}
+
+/** Grey, evenly lit, dark text on light. This is what the text reader needs. */
+export function forReading(src, scale = 1.25, soften = 0) {
+  const c = makeCanvas(src.width * scale, src.height * scale), x = c.getContext("2d")
+  x.drawImage(src, 0, 0, c.width, c.height)
+  const b = makeCanvas(c.width / 24, c.height / 24)
+  b.getContext("2d").drawImage(c, 0, 0, b.width, b.height)
+  const blur = makeCanvas(c.width, c.height), bx = blur.getContext("2d")
+  bx.imageSmoothingQuality = "high"
+  bx.drawImage(b, 0, 0, blur.width, blur.height)
+  const img = x.getImageData(0, 0, c.width, c.height), bg = bx.getImageData(0, 0, c.width, c.height).data
+  const d = img.data, n = d.length / 4, diff = new Float32Array(n)
+  let mean = 0
+  for (let i = 0; i < n; i++) {
+    const g = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11
+    const m = bg[i * 4] * 0.3 + bg[i * 4 + 1] * 0.59 + bg[i * 4 + 2] * 0.11
+    diff[i] = g - m; mean += m
+  }
+  const sign = mean / n < 115 ? -1 : 1 // light print on a dark card gets inverted
+  let dev = 0
+  for (const v of diff) dev += v * v
+  const gain = 55 / Math.max(6, Math.sqrt(dev / n))
+  for (let i = 0; i < n; i++) {
+    const v = 190 + sign * diff[i] * gain
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v
+  }
+  x.putImageData(img, 0, 0)
+  if (!soften) return c
+  const soft = makeCanvas(c.width, c.height), sx = soft.getContext("2d")
+  sx.filter = `blur(${soften}px)`
+  sx.drawImage(c, 0, 0)
+  return soft
+}
+
+const GW = 40, GH = 25
+/** Colour plus the pattern of fine detail, to match sides and spot repeats in any light. */
+export function fingerprint(src) {
+  const sample = (w, h) => {
+    const c = makeCanvas(GW, GH), x = c.getContext("2d")
+    let from = src
+    for (let k = src.width / 2; k > w; k /= 2) { // halving keeps detail that one big step would skip
+      const m = makeCanvas(k, (k * h) / w)
+      m.getContext("2d").drawImage(from, 0, 0, m.width, m.height)
+      from = m
+    }
+    const m = makeCanvas(w, h)
+    m.getContext("2d").drawImage(from, 0, 0, w, h)
+    x.imageSmoothingQuality = "high"
+    x.drawImage(m, 0, 0, GW, GH)
+    return x.getImageData(0, 0, GW, GH).data
+  }
+  const fine = sample(GW, GH), broad = sample(8, 5)
+  const grid = [], mean = [0, 0, 0]
+  for (let i = 0; i < fine.length; i += 4)
+    for (let j = 0; j < 3; j++) {
+      grid.push((fine[i + j] - broad[i + j]) / (broad[i + j] + 25))
+      mean[j] += fine[i + j] / (GW * GH)
+    }
+  return { grid, mean }
+}
+
+/** score 1 = same picture. Tries both ways up and small shifts. */
+export function likeness(a, b) {
+  let best = { score: -1, turned: false }
+  for (const turned of [false, true])
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        let ab = 0, aa = 0, bb = 0
+        for (let y = 2; y < GH - 2; y++)
+          for (let x = 2; x < GW - 2; x++) {
+            const X = turned ? GW - 1 - x - dx : x + dx, Y = turned ? GH - 1 - y - dy : y + dy
+            for (let j = 0; j < 3; j++) {
+              const p = a.grid[(y * GW + x) * 3 + j], q = b.grid[(Y * GW + X) * 3 + j]
+              ab += p * q; aa += p * p; bb += q * q
+            }
+          }
+        const score = ab / Math.sqrt(aa * bb || 1)
+        if (score > best.score) best = { score, turned }
+      }
+  return best
+}
+export const colorDistance = (a, b) => Math.hypot(...a.mean.map((v, i) => v - b.mean[i]))

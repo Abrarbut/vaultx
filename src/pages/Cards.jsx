@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
-import { Camera, Lock, Pencil, Plus, ScanLine, Search, Star, Trash2 } from "lucide-react"
+import { Lock, Pencil, Plus, ScanLine, Search, Star, Trash2 } from "lucide-react"
 import { useVault } from "@/context/VaultContext"
 import {
-  CARD_TYPES, deleteCard, listCards, revealCard, saveCard, setCardFavorite,
+  CARD_NETWORKS, CARD_TYPES, deleteCard, listCards, revealCard, saveCard, setCardFavorite,
 } from "@/lib/cards"
-import { CARD_NETWORKS, scanCard } from "@/lib/ocr"
+import { validNumber } from "@/lib/cardText"
+import CardView from "@/components/cards/CardView"
+import ScanDialog from "@/components/cards/ScanDialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,7 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 const selectCls = "h-9 w-full rounded-md border bg-background px-2 text-sm"
 const EMPTY = {
   nickname: "", card_type: "debit", network: "visa", issuing_bank: "", last_four: "",
-  expiry_month: "", expiry_year: "", cardholder: "", country: "", billing: "", notes: "",
+  expiry_month: "", expiry_year: "", cardholder: "", country: "", billing: "", notes: "", number: "", cvv: "",
 }
 
 const isExpired = (c) => {
@@ -30,9 +32,6 @@ const isExpired = (c) => {
 function CardDialog({ dialog, onClose, onSave }) {
   const [f, setF] = useState(EMPTY)
   const [busy, setBusy] = useState(false)
-  const [scanning, setScanning] = useState(false)
-  const fileRef = useRef(null)
-  const camRef = useRef(null)
 
   useEffect(() => {
     if (!dialog) return
@@ -45,6 +44,7 @@ function CardDialog({ dialog, onClose, onSave }) {
             expiry_month: String(row.expiry_month), expiry_year: String(row.expiry_year),
             cardholder: secrets.cardholder ?? "", country: secrets.country ?? "",
             billing: secrets.billing ?? "", notes: secrets.notes ?? "",
+            number: secrets.number ?? "", cvv: secrets.cvv ?? "",
           }
         : EMPTY
     )
@@ -52,31 +52,15 @@ function CardDialog({ dialog, onClose, onSave }) {
 
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
 
-  const onLast4 = (e) => {
-    const digits = e.target.value.replace(/\D/g, "")
-    if (digits.length > 4) toast.info("Only the last 4 digits are kept")
-    setF((x) => ({ ...x, last_four: digits.slice(-4) }))
-  }
-
-  const scan = async (file) => {
-    if (!file) return
-    setScanning(true)
-    try {
-      const r = await scanCard(file)
-      if (!r.last_four && !r.expiry_month) toast.error("Could not read the card. Enter details manually.")
-      else {
-        setF((x) => ({ ...x, ...r }))
-        toast.success("Review the extracted details before saving")
-      }
-    } catch {
-      toast.error("Scan failed. Enter details manually.")
-    } finally {
-      setScanning(false) // image is not stored anywhere
-    }
+  const digits = (k, max) => (e) => setF((x) => ({ ...x, [k]: e.target.value.replace(/\D/g, "").slice(0, max) }))
+  const onNumber = (e) => {
+    const number = e.target.value.replace(/\D/g, "").slice(0, 19)
+    setF((x) => ({ ...x, number, last_four: number.length >= 13 ? number.slice(-4) : x.last_four }))
   }
 
   const submit = async (e) => {
     e.preventDefault()
+    if (f.number && !validNumber(f.number)) return toast.error("That card number is not valid. Check the digits.")
     if (f.last_four.length !== 4) return toast.error("Enter exactly 4 digits")
     setBusy(true)
     await onSave(dialog.row, f)
@@ -89,27 +73,6 @@ function CardDialog({ dialog, onClose, onSave }) {
         <DialogHeader>
           <DialogTitle>{dialog?.row ? "Edit card" : "New card"}</DialogTitle>
         </DialogHeader>
-
-        <div className="space-y-2 rounded-md border p-3">
-          <p className="text-xs text-muted-foreground">
-            Optional: scan the front of the card. Reading happens in your browser, the image is
-            discarded, and only the last 4 digits, network and expiry are kept. Check every field after.
-          </p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={scanning}
-              onClick={() => fileRef.current?.click()}>
-              <ScanLine className="mr-1 h-4 w-4" />{scanning ? "Reading..." : "Upload image"}
-            </Button>
-            <Button type="button" variant="outline" size="sm" disabled={scanning}
-              onClick={() => camRef.current?.click()}>
-              <Camera className="mr-1 h-4 w-4" />Camera
-            </Button>
-          </div>
-          <input ref={fileRef} type="file" accept="image/*" hidden
-            onChange={(e) => { scan(e.target.files[0]); e.target.value = "" }} />
-          <input ref={camRef} type="file" accept="image/*" capture="environment" hidden
-            onChange={(e) => { scan(e.target.files[0]); e.target.value = "" }} />
-        </div>
 
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1">
@@ -131,8 +94,8 @@ function CardDialog({ dialog, onClose, onSave }) {
             </div>
             <div className="space-y-1">
               <Label>Last 4 digits</Label>
-              <Input required inputMode="numeric" autoComplete="off" maxLength={19}
-                value={f.last_four} onChange={onLast4} />
+              <Input required inputMode="numeric" autoComplete="off"
+                value={f.last_four} onChange={digits("last_four", 4)} />
             </div>
             <div className="space-y-1">
               <Label>Issuing bank</Label>
@@ -147,6 +110,17 @@ function CardDialog({ dialog, onClose, onSave }) {
               <Label>Expiry year</Label>
               <Input required type="number" min={2000} max={2100} placeholder="2028"
                 value={f.expiry_year} onChange={set("expiry_year")} />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2 space-y-1">
+              <Label htmlFor="card-number">Card number (encrypted, optional)</Label>
+              <Input id="card-number" inputMode="numeric" autoComplete="off" className="font-mono"
+                value={f.number.replace(/(.{4})(?=.)/g, "$1 ")} onChange={onNumber} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="card-cvv">CVV</Label>
+              <Input id="card-cvv" inputMode="numeric" autoComplete="off" value={f.cvv} onChange={digits("cvv", 4)} />
             </div>
           </div>
           <div className="space-y-1">
@@ -166,7 +140,7 @@ function CardDialog({ dialog, onClose, onSave }) {
             <Textarea rows={2} value={f.notes} onChange={set("notes")} />
           </div>
           <p className="text-xs text-muted-foreground">
-            Never enter the full card number, CVV, PIN or OTP here.
+            Never save a PIN or one-time code here.
           </p>
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Encrypting..." : "Save"}
@@ -183,7 +157,8 @@ export default function Cards() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [dialog, setDialog] = useState(null)
-  const [details, setDetails] = useState({})
+  const [scanOpen, setScanOpen] = useState(false)
+  const [view, setView] = useState(null)
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("all")
   const [favOnly, setFavOnly] = useState(false)
@@ -195,7 +170,7 @@ export default function Cards() {
       .finally(() => setLoading(false))
   }, [])
 
-  useEffect(() => { if (!unlocked) { setDetails({}); setDialog(null) } }, [unlocked])
+  useEffect(() => { if (!unlocked) { setView(null); setScanOpen(false); setDialog(null) } }, [unlocked])
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -227,6 +202,13 @@ export default function Cards() {
     catch (e) { toast.error(e.message) }
   }
 
+  const openView = async (row) => {
+    try { setView({ row, secrets: await revealCard(vault, row) }) }
+    catch (e) { toast.error(e.message) }
+  }
+
+  const upsert = (saved) => setItems((l) => (l.some((x) => x.id === saved.id) ? l.map((x) => (x.id === saved.id ? saved : x)) : [...l, saved]))
+
   const save = async (row, f) => {
     try {
       const saved = await saveCard(
@@ -236,9 +218,12 @@ export default function Cards() {
           issuing_bank: f.issuing_bank.trim(), last_four: f.last_four,
           expiry_month: f.expiry_month, expiry_year: f.expiry_year,
         },
-        { cardholder: f.cardholder, country: f.country, billing: f.billing, notes: f.notes }
+        {
+          ...dialog.secrets, cardholder: f.cardholder, country: f.country, billing: f.billing, notes: f.notes,
+          number: f.number, cvv: f.cvv,
+        }
       )
-      setItems((l) => (row ? l.map((x) => (x.id === saved.id ? saved : x)) : [...l, saved]))
+      upsert(saved)
       setDialog(null)
       toast.success("Saved")
     } catch (e) { toast.error(e.message) }
@@ -266,11 +251,14 @@ export default function Cards() {
           <h1 className="text-2xl font-semibold">Payment Cards</h1>
           {items.length > 0 && <Badge variant="secondary" className="text-xs">{items.length}</Badge>}
         </div>
-        <Button onClick={() => setDialog({ row: null, secrets: {} })}>
-          <Plus className="mr-2 h-4 w-4" />Add
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setScanOpen(true)}><ScanLine className="mr-2 h-4 w-4" />Scan cards</Button>
+          <Button variant="outline" onClick={() => setDialog({ row: null, secrets: {} })}>
+            <Plus className="mr-2 h-4 w-4" />Add by hand
+          </Button>
+        </div>
       </div>
-      <p className="text-sm text-muted-foreground">Masked records only. Full numbers and CVV are never stored.</p>
+      <p className="text-sm text-muted-foreground">Card numbers, CVV and photos are encrypted with your master password. Click a card to see both sides.</p>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
@@ -296,10 +284,10 @@ export default function Cards() {
           {visible.map((c) => (
             <div key={c.id} className="rounded-xl border bg-muted/40 p-4">
               <div className="flex items-start justify-between">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{c.nickname}</p>
-                  <p className="truncate text-xs text-muted-foreground">{c.issuing_bank || "No bank"}</p>
-                </div>
+                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openView(c)}>
+                  <span className="block truncate font-medium">{c.nickname}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{c.issuing_bank || "No bank"}</span>
+                </button>
                 <div className="flex shrink-0">
                   <Button aria-label="Favorite" variant="ghost" size="icon" onClick={() => toggleFav(c)}>
                     <Star className={`h-4 w-4 ${c.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
@@ -308,7 +296,8 @@ export default function Cards() {
                   <Button aria-label="Delete" variant="ghost" size="icon" onClick={() => remove(c)}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
-              <p className="my-3 font-mono text-lg tracking-wider">•••• •••• •••• {c.last_four}</p>
+              <button type="button" aria-label={`Open ${c.nickname}`} onClick={() => openView(c)}
+                className="my-3 block w-full text-left font-mono text-lg tracking-wider">•••• •••• •••• {c.last_four}</button>
               <div className="flex flex-wrap items-center gap-1">
                 <Badge variant="outline">{c.card_type}</Badge>
                 <Badge variant="outline">{c.network}</Badge>
@@ -322,6 +311,8 @@ export default function Cards() {
         </div>
       )}
 
+      <ScanDialog open={scanOpen} items={items} onSaved={upsert} onClose={() => setScanOpen(false)} />
+      <CardView view={view} onClose={() => setView(null)} />
       <CardDialog dialog={dialog} onClose={() => setDialog(null)} onSave={save} />
     </div>
   )
