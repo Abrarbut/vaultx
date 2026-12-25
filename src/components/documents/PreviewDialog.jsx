@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { getPreviewUrl } from "@/lib/documents"
 import { previewKind } from "@/lib/files"
 
-function PreviewBody({ doc }) {
+function PreviewBody({ doc, getUrl }) {
   const [url, setUrl] = useState(null)
   const [text, setText] = useState("")
   const [error, setError] = useState(null)
@@ -11,7 +11,7 @@ function PreviewBody({ doc }) {
 
   useEffect(() => {
     let cancelled = false
-    getPreviewUrl(doc)
+    getUrl(doc)
       .then(async (u) => {
         if (cancelled) return
         setUrl(u)
@@ -23,6 +23,7 @@ function PreviewBody({ doc }) {
       })
       .catch((e) => { if (!cancelled) setError(e.message) })
     return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one link per opened file
   }, [doc])
 
   return (
@@ -44,7 +45,7 @@ function PreviewBody({ doc }) {
         )}
         {url && !kind && (
           <p className="text-sm text-muted-foreground">
-            No preview for this file type. Use Download.
+            No preview for this file type. <a href={url} download className="underline">Download it</a> to open it on your device.
           </p>
         )}
         {url && kind === "audio" && <audio controls src={url} className="w-full" />}
@@ -54,11 +55,11 @@ function PreviewBody({ doc }) {
   )
 }
 
-export default function PreviewDialog({ doc, onClose }) {
+export default function PreviewDialog({ doc, onClose, getUrl = getPreviewUrl }) {
   return (
     <Dialog open={!!doc} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-4xl">
-        {doc && <PreviewBody key={doc.id} doc={doc} />}
+        {doc && <PreviewBody key={doc.id} doc={doc} getUrl={getUrl} />}
       </DialogContent>
     </Dialog>
   )
