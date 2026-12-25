@@ -507,6 +507,12 @@
       "enabled": true,
       "verify_jwt": false,
       "entrypoint": "./functions/delete-account/index.ts"
+    },
+    // Checks the user's token, admin role and 2FA itself.
+    "admin-files": {
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint": "./functions/admin-files/index.ts"
     }
   }
 }
