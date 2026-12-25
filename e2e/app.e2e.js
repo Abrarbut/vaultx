@@ -12,10 +12,10 @@ async function login(page) {
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
 }
 
-test("locked vault blocks credentials", async ({ page }) => {
+test("signing in opens credentials without another password", async ({ page }) => {
   await login(page)
   await page.goto("/credentials")
-  await expect(page.getByText("The vault is locked")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Add", exact: true })).toBeVisible()
 })
 
 test("upload and delete a document", async ({ page }) => {
