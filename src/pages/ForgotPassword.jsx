@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 import { supabase } from "@/lib/supabase"
+import { authMessage } from "@/lib/authMessage"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,7 +19,7 @@ export default function ForgotPassword() {
       redirectTo: `${window.location.origin}/update-password`,
     })
     setBusy(false)
-    if (error) return toast.error(error.message)
+    if (error) return toast.error(authMessage(error))
     toast.success("If that email exists, a reset link has been sent.")
   }
 
