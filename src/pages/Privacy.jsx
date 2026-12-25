@@ -15,12 +15,12 @@ export default function Privacy() {
       <p>The admin page does not show file names, note titles or the contents of anything you store.</p>
       <H>What is encrypted</H>
       <p>
-        Passwords, developer secrets, full card details, payment card photos and note text are encrypted in your browser with your
+        Passwords, developer secrets, full card details and note text are encrypted in your browser with your
         master password. VaultX cannot read them or recover them for you.
       </p>
       <H>What is not encrypted this way</H>
       <p>
-        Uploaded files (including scanned ID cards), file names, note titles, and labels such as website names, tags and the last four digits of
+        Uploaded files (including ID card pictures), file names, note titles, and labels such as website names, tags and the last four digits of
         a card are not encrypted with your master password. They are kept private by access rules, but whoever runs
         the VaultX database could technically access them.
       </p>

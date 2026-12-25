@@ -1,14 +1,8 @@
-// Photos in, sorted cards out. Everything happens in the browser.
-import { colorDistance, findCards, fingerprint, forReading, likeness, rotate, toCanvas } from "@/lib/cardVision"
-import { detectNetwork, parseCard, settleNames } from "@/lib/cardText"
+// Crops a photo to the card and reads it. Everything happens in the browser.
+import { cleanEdges, findCards, forReading, rotate, toCanvas } from "@/lib/cardVision"
+import { parseCard } from "@/lib/cardText"
 
-export { validNumber } from "@/lib/cardText"
-
-const IMAGE = /\.(jpe?g|png|webp)$/i
-const TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" }
-const MAX_PHOTOS = 30
-
-const OFFLINE = "The card reader could not be downloaded. Check your internet connection and try again."
+const OFFLINE = "The card reader could not be downloaded. Check your internet connection, or type the details."
 
 /** A short connection drop should not stop a scan, so try a few times. */
 async function download(load) {
@@ -17,32 +11,11 @@ async function download(load) {
   }
   throw new Error(OFFLINE)
 }
-const loadReader = () => download(() => import("tesseract.js"))
-const loadUnzip = () => download(() => import("fflate"))
 
-/** Starts the downloads early. A failure here is retried when the scan starts. */
-export const warmUp = () => { Promise.allSettled([loadReader(), loadUnzip()]) }
-
-/** Accepts photos and zip files, returns only the photos. */
-export async function collectPhotos(files) {
-  const photos = []
-  for (const f of files) {
-    if (/\.zip$/i.test(f.name)) {
-      const { unzipSync } = await loadUnzip()
-      const inside = unzipSync(new Uint8Array(await f.arrayBuffer()), {
-        filter: (e) => IMAGE.test(e.name) && !e.name.startsWith("__MACOSX") && e.originalSize < 25 * 1024 * 1024,
-      })
-      for (const [name, bytes] of Object.entries(inside))
-        photos.push(new File([bytes], name.split("/").pop(), { type: TYPES[name.split(".").pop().toLowerCase()] }))
-    } else if (f.type.startsWith("image/")) photos.push(f)
-  }
-  if (photos.length > MAX_PHOTOS) throw new Error(`Scan up to ${MAX_PHOTOS} photos at a time`)
-  return photos
-}
-
-async function startReaders(count) {
-  const { createWorker } = await loadReader()
-  return Promise.all(Array.from({ length: count }, () => download(() => createWorker("eng"))))
+/** The card in the photo, cropped to its edges. `found` is false when no edges were seen. */
+export async function cropCard(file) {
+  const card = findCards(await toCanvas(file)).sort((a, b) => b.pixels - a.pixels)[0]
+  return { canvas: card.found ? cleanEdges(card.canvas) : card.canvas, found: card.found }
 }
 
 const SPARSE = "11", BLOCK = "6"
@@ -62,126 +35,42 @@ async function read(worker, canvas, mode, scale) {
 
 const CLOSER = [[BLOCK, 1.25, 1.6], [BLOCK, 0.8, 0], [BLOCK, 1.25, 0], [SPARSE, 1.25, 0], [SPARSE, 0.8, 0], [BLOCK, 1, 1]]
 
-async function readCard(worker, card) {
-  const first = forReading(card.canvas, 1.25, 1.6)
-  const tries = []
-  for (const turn of [0, 2, 1, 3]) tries.push({ ...(await read(worker, rotate(first, turn), SPARSE, 1.25)), turn })
-  tries.sort((a, b) => b.score - a.score)
-  const { turn, score } = tries[0]
-  const readings = [tries[0]]
-  let info = parseCard(readings)
-  if (info.id <= info.payment || score < 60)
-    for (const [i, [mode, scale, soften]] of CLOSER.entries()) {
-      readings.push(await read(worker, rotate(forReading(card.canvas, scale, soften), turn), mode, scale))
-      info = parseCard(readings)
-      if (i >= 2 && info.number && info.cvv && info.expiry) break
-    }
-  return { ...card, ...info, canvas: rotate(card.canvas, turn), turn, score }
-}
 
-const sameName = (a, b) => a && b && a.replace(/\W/g, "") === b.replace(/\W/g, "")
+/** Reads one photo at a time. Call close() when done. */
+export function createReader() {
+  let starting = null, queue = Promise.resolve(), closed = false
+  const start = () => (starting ??= download(() => import("tesseract.js"))
+    .then(({ createWorker }) => download(() => createWorker("eng")))
+    .catch((e) => { starting = null; throw e }))
+  const inTurn = (job) => (queue = queue.catch(() => {}).then(async () => {
+    if (closed) return null
+    return job(await start())
+  }))
 
-/** Groups photos of the same card side, sharpest first. */
-function groupRepeats(cards) {
-  const groups = []
-  for (const c of cards.map((x) => ({ ...x, print: fingerprint(x.canvas) })).sort((a, b) => b.pixels - a.pixels)) {
-    let home = null
-    for (const g of groups) {
-      const { score, turned } = likeness(g[0].print, c.print)
-      if (score > 0.4 && (!home || score > home.score)) home = { g, score, turned }
-    }
-    if (home) home.g.push({ ...c, turned: home.turned })
-    else groups.push([c])
+  const upright = async (worker, canvas) => {
+    const first = forReading(canvas, 1.25, 1.6), tries = []
+    for (const turn of [0, 2, 1, 3]) tries.push({ ...(await read(worker, rotate(first, turn), SPARSE, 1.25)), turn })
+    return tries.sort((a, b) => b.score - a.score)[0]
   }
-  return groups
-}
 
-/** Two cards of the same design look alike, so a repeat with another valid number is its own card. */
-async function readGroup(worker, [main, ...copies]) {
-  const first = await readCard(worker, main)
-  const out = [first]
-  for (const c of first.number ? copies : []) {
-    const turn = first.turn + (c.turned ? 2 : 0), readings = []
-    for (const [mode, scale, soften] of CLOSER.slice(0, 3))
-      readings.push(await read(worker, rotate(forReading(c.canvas, scale, soften), turn), mode, scale))
-    const info = parseCard(readings)
-    // Same design means the same first digits; anything else is a misreading.
-    if (info.number.slice(0, 6) === first.number.slice(0, 6) && !out.some((o) => o.number === info.number))
-      out.push({ ...c, ...info, canvas: rotate(c.canvas, turn), turn, score: first.score })
-  }
-  return out
-}
-
-function matchScore(f, b) {
-  if (f.kind !== b.kind) return -Infinity
-  if (f.number && b.number && f.number !== b.number) return -Infinity
-  let s = -colorDistance(f.print, b.print) / 40
-  if (f.bank && b.bank) s += f.bank === b.bank ? 5 : -5
-  if (f.network && b.network) s += f.network === b.network ? 3 : -4
-  if (sameName(f.name, b.name)) s += 1
-  return s
-}
-
-/** Decides payment or ID, front or back, and pairs the two sides. */
-export function sortCards(cards) {
-  const unique = cards.map((c) => ({ ...c, kind: c.id > c.payment ? "id" : "payment", back: c.back || !!c.cvv }))
-  const fronts = unique.filter((c) => !c.back), backs = unique.filter((c) => c.back)
-  const pairs = fronts.flatMap((f) => backs.map((b) => ({ f, b, s: matchScore(f, b) })))
-    .filter((p) => p.s > -Infinity).sort((a, b) => b.s - a.s)
-  const used = new Set(), groups = []
-  for (const { f, b } of pairs) {
-    if (used.has(f) || used.has(b)) continue
-    used.add(f); used.add(b)
-    groups.push([f, b])
-  }
-  for (const c of unique) if (!used.has(c)) groups.push(c.back ? [null, c] : [c, null])
-  return groups.map(([front, back]) => describe(front, back))
-}
-
-function describe(front, back) {
-  const pick = (k) => back?.[k] || front?.[k] || ""
-  const number = pick("number"), expiry = pick("expiry")
   return {
-    key: crypto.randomUUID(),
-    kind: (front ?? back).kind,
-    front: front?.canvas ?? null,
-    back: back?.canvas ?? null,
-    fields: {
-      number,
-      network: number ? detectNetwork(number) : pick("network") || "other",
-      card_type: pick("type") || "debit",
-      issuing_bank: front?.bank || back?.bank || "",
-      cardholder: front?.name || back?.name || "",
-      expiry_month: expiry ? String(expiry.month) : "",
-      expiry_year: expiry ? String(expiry.year) : "",
-      cvv: pick("cvv"),
-    },
-  }
-}
-
-export async function scanPhotos(photos, { onProgress = () => {}, names = [] } = {}) {
-  const found = []
-  for (const p of photos) {
-    const c = await toCanvas(p)
-    found.push(...findCards(c))
-  }
-  const groups = groupRepeats(found)
-  onProgress(0, groups.length)
-  const workers = await startReaders(Math.min(3, groups.length, navigator.hardwareConcurrency || 2))
-  try {
-    const cards = []
-    let next = 0, done = 0
-    await Promise.all(workers.map(async (w) => {
-      while (next < groups.length) {
-        const i = next++
-        cards[i] = await readGroup(w, groups[i])
-        onProgress(++done, groups.length)
+    /** Quarter turns needed to make the text upright. */
+    turnOf: (canvas) => inTurn(async (w) => {
+      const best = await upright(w, canvas)
+      return best.score > 15 ? best.turn : 0
+    }),
+    /** { turn, number, expiry, bank, type } */
+    readSide: (canvas) => inTurn(async (w) => {
+      const best = await upright(w, canvas), readings = [best]
+      let info = parseCard(readings)
+      for (const [i, [mode, scale, soften]] of CLOSER.entries()) {
+        readings.push(await read(w, rotate(forReading(canvas, scale, soften), best.turn), mode, scale))
+        info = parseCard(readings)
+        if (i >= 2 && info.number && info.expiry) break
       }
-    }))
-    const all = cards.flat()
-    settleNames(all, names)
-    return sortCards(all)
-  } finally {
-    await Promise.all(workers.map((w) => w.terminate()))
+      return { turn: best.score > 15 ? best.turn : 0, ...info }
+    }),
+    warmUp: () => { start().catch(() => {}) },
+    close: () => { closed = true; starting?.then((w) => w.terminate()).catch(() => {}) },
   }
 }

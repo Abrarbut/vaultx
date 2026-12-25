@@ -278,51 +278,31 @@ export function forReading(src, scale = 1.25, soften = 0) {
   return soft
 }
 
-const GW = 40, GH = 25
-/** Colour plus the pattern of fine detail, to match sides and spot repeats in any light. */
-export function fingerprint(src) {
-  const sample = (w, h) => {
-    const c = makeCanvas(GW, GH), x = c.getContext("2d")
-    let from = src
-    for (let k = src.width / 2; k > w; k /= 2) { // halving keeps detail that one big step would skip
-      const m = makeCanvas(k, (k * h) / w)
-      m.getContext("2d").drawImage(from, 0, 0, m.width, m.height)
-      from = m
-    }
-    const m = makeCanvas(w, h)
-    m.getContext("2d").drawImage(from, 0, 0, w, h)
-    x.imageSmoothingQuality = "high"
-    x.drawImage(m, 0, 0, GW, GH)
-    return x.getImageData(0, 0, GW, GH).data
-  }
-  const fine = sample(GW, GH), broad = sample(8, 5)
-  const grid = [], mean = [0, 0, 0]
-  for (let i = 0; i < fine.length; i += 4)
-    for (let j = 0; j < 3; j++) {
-      grid.push((fine[i + j] - broad[i + j]) / (broad[i + j] + 25))
-      mean[j] += fine[i + j] / (GW * GH)
-    }
-  return { grid, mean }
+/** Trims a hair off the edges and rounds the corners like a real card, so no background shows. */
+export function cleanEdges(src) {
+  const inset = Math.max(src.width, src.height) * 0.011
+  const c = makeCanvas(src.width - inset * 2, src.height - inset * 2), x = c.getContext("2d")
+  x.beginPath()
+  x.roundRect(0, 0, c.width, c.height, Math.max(c.width, c.height) * 0.037)
+  x.clip()
+  x.drawImage(src, -inset, -inset)
+  return c
 }
 
-/** score 1 = same picture. Tries both ways up and small shifts. */
-export function likeness(a, b) {
-  let best = { score: -1, turned: false }
-  for (const turned of [false, true])
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) {
-        let ab = 0, aa = 0, bb = 0
-        for (let y = 2; y < GH - 2; y++)
-          for (let x = 2; x < GW - 2; x++) {
-            const X = turned ? GW - 1 - x - dx : x + dx, Y = turned ? GH - 1 - y - dy : y + dy
-            for (let j = 0; j < 3; j++) {
-              const p = a.grid[(y * GW + x) * 3 + j], q = b.grid[(Y * GW + X) * 3 + j]
-              ab += p * q; aa += p * p; bb += q * q
-            }
-          }
-        const score = ab / Math.sqrt(aa * bb || 1)
-        if (score > best.score) best = { score, turned }
-      }
-  return best
+/** One picture with both sides: upright cards side by side, wide cards one above the other. */
+export function bothSides(sides) {
+  const upright = sides[0].height > sides[0].width, size = 1000, gap = 40
+  const boxes = sides.map((c) => (upright ? { w: (c.width * size) / c.height, h: size } : { w: size, h: (c.height * size) / c.width }))
+  const sum = (k) => boxes.reduce((t, b) => t + b[k] + gap, gap), most = (k) => Math.max(...boxes.map((b) => b[k])) + gap * 2
+  const out = makeCanvas(upright ? sum("w") : most("w"), upright ? most("h") : sum("h")), x = out.getContext("2d")
+  x.fillStyle = "#fff"
+  x.fillRect(0, 0, out.width, out.height)
+  x.imageSmoothingQuality = "high"
+  let at = gap
+  sides.forEach((c, i) => {
+    const { w, h } = boxes[i]
+    x.drawImage(c, upright ? at : gap, upright ? gap : at, w, h)
+    at += (upright ? w : h) + gap
+  })
+  return out
 }
-export const colorDistance = (a, b) => Math.hypot(...a.mean.map((v, i) => v - b.mean[i]))

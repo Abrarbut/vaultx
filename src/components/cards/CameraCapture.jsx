@@ -8,8 +8,8 @@ const REASONS = {
   NotReadableError: "Another app is using the camera. Close it and try again.",
 }
 
-/** Live camera view. Calls onShot with a photo each time. */
-export default function CameraCapture({ onShot, count, onDone, onCancel }) {
+/** Live camera view. Calls onShot with one photo. */
+export default function CameraCapture({ side, onShot, onCancel }) {
   const video = useRef(null)
   const [error, setError] = useState(navigator.mediaDevices ? "" : "This browser cannot open the camera here.")
   const [ready, setReady] = useState(false)
@@ -45,13 +45,10 @@ export default function CameraCapture({ onShot, count, onDone, onCancel }) {
           className="max-h-[55vh] w-full rounded-md bg-black object-contain" />
       )}
       <p className="text-xs text-muted-foreground">
-        Hold the card flat, fill the frame and avoid glare. Take the front, then the back.
+        Show the {side.toLowerCase()} of the card. Hold it flat, fill the frame and avoid glare.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={shoot} disabled={!ready || !!error}><Camera className="mr-2 h-4 w-4" />Take photo</Button>
-        <Button type="button" variant="outline" onClick={onDone} disabled={count === 0}>
-          Read {count} photo{count === 1 ? "" : "s"}
-        </Button>
+        <Button type="button" onClick={shoot} disabled={!ready || !!error}><Camera className="mr-2 h-4 w-4" />Take photo of {side.toLowerCase()}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
       </div>
     </div>

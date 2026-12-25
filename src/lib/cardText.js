@@ -18,7 +18,7 @@ export function detectNetwork(d) {
   return "other"
 }
 
-const BANKS = [
+export const BANKS = [
   ["Meezan Bank", /me+zan/i], ["JazzCash", /ja[zs2]{2}\s*cash|mobilink/i], ["Easypaisa", /easy\s*paisa|telenor micro/i],
   ["SadaPay", /sada\s*pay/i], ["NayaPay", /naya\s*pay/i], ["HBL", /\bhbl\b|habib bank/i], ["UBL", /\bubl\b|united bank/i],
   ["MCB", /\bmcb\b/i], ["Allied Bank", /allied bank|\babl\b/i], ["Bank Alfalah", /alfalah/i], ["Bank Al Habib", /al[\s-]?habib/i],
@@ -27,11 +27,6 @@ const BANKS = [
   ["Soneri Bank", /soneri/i], ["JS Bank", /\bjs bank/i], ["Silkbank", /silk\s*bank/i], ["HSBC", /\bhsbc\b/i],
   ["Barclays", /barclays/i], ["Citibank", /citi\s*bank/i], ["Chase", /\bchase\b/i], ["Revolut", /revolut/i], ["Wise", /\bwise\b/i],
 ]
-const ID_WORDS = /cnic|blood\s*group|universit|hostel|emergency\s*no|identity|registration|reg\.?\s*no|roll\s*no|employee|deputy director|issuing authority|date of birth|father|campus|institut|college|school|national id|licen[cs]e|valid\s*upto|\bbs\s?cs\b/gi
-const PAY_WORDS = /\bvisa\b|master\s*card|\bdebit\b|\bcredit\b|prepaid|paypak|unionpay|\bc[vw][vc]2?\b|security\s*code|valid\s*thru|\bbank\b|cardholder|jazz\s*cash|microfinance/gi
-const BACK_WORDS = /\bc[vw][vc]2?\b|security\s*code|help\s*line|authori[sz]ed signature|property of|issued by|if found|misuse|issuing authority|subject to|terms and|customer service/i
-const NOT_NAME = /VISA|MASTER|DEBIT|CREDIT|CARD|BANK|VALID|THRU|FROM|MONTH|YEAR|EXP|DATE|CODE|SECURITY|HELP|LINE|PLATINUM|CLASSIC|GOLD|WORLD|HOSTEL|UNIVERSITY|NATIONAL|SCIENCES|TECHNOLOGY|ISLAMABAD|KARACHI|LAHORE|PAKISTAN|CAMPUS|SECTOR|FOUND|RETURN|PLEASE|AUTHORITY|DIRECTOR|LIMITED|HOUSE|AVENUE|JAZZ|CASH|STUDENT|DIGITAL|PREMIER|ISLAMIC|BLOOD|GROUP|EMERGENCY|CNIC|PROPERTY|ELECTRONIC|ONLY|MEMBER|SINCE/i
-
 // Letters and signs the text reader mistakes for digits. The checksum catches wrong guesses.
 const LOOKALIKE = { O: 0, o: 0, D: 0, I: 1, l: 1, Z: 2, z: 2, A: 4, S: 5, s: 5, G: 6, "/": 7, "?": 7, T: 7, B: 8, g: 9 }
 function digitsOf(text) {
@@ -103,94 +98,19 @@ function findExpiry(text) {
   return all[0] ?? null
 }
 
-function findCvv(readings, number) {
-  const size = detectNetwork(number) === "amex" ? 4 : 3
-  const votes = new Map(), labels = []
-  const vote = (d, v) => votes.set(d, (votes.get(d) ?? 0) + v)
-  for (const { text, words } of readings) {
-    const m = text.match(/(?:c[vw][vc]2?|security\s*code)[^\d\n]{0,12}(\d{3,4})(?!\d)/i)
-    if (m?.[1].length === size) vote(m[1], 3)
-    for (const w of words) if (/^\W?(c[vw][vc]2?|secur\w*|co[dr]e)\W?$/i.test(w.text)) labels.push(mid(w.bbox))
-  }
-  for (const { words } of readings)
-    for (const w of words) {
-      const d = w.text.replace(/\D/g, "")
-      if (d.length !== size || w.text.length > size + 1) continue
-      const [x, y] = mid(w.bbox)
-      const gap = Math.min(400, ...labels.map((l) => Math.hypot(l[0] - x, l[1] - y)))
-      // A phone number is also short groups of digits, but with more digits right beside them.
-      const crowded = words.some((o) => o !== w && /\d{3}/.test(o.text) && Math.abs(mid(o.bbox)[1] - y) < 12 &&
-        Math.min(Math.abs(o.bbox.x0 - w.bbox.x1), Math.abs(w.bbox.x0 - o.bbox.x1)) < 40)
-      if (!crowded) vote(d, gap < 260 ? 1.5 - gap / 260 : 0.3)
-    }
-  const top = [...votes].sort((a, b) => b[1] - a[1])[0]
-  return number && top?.[1] >= 0.6 ? top[0] : ""
-}
-
-function findName(lines) {
-  const ok = lines
-    .map((l) => ({ t: l.text.replace(/[^A-Za-z .'-]/g, " ").replace(/\s+/g, " ").trim(), c: l.confidence }))
-    .flatMap(({ t, c }) => (t.match(/\b[A-Z][A-Za-z.'-]+(?: [A-Z][A-Za-z.'-]*){1,3}\b/g) ?? []).map((n) => ({ n, c })))
-    .filter(({ n, c }) => c > 55 && n.length >= 6 && n.length <= 30 && !NOT_NAME.test(n) && n.split(" ").every((w) => w.length > 2 || /\.$/.test(w)))
-  const votes = new Map()
-  const sure = new Map() // clearest single reading, used to settle spelling between cards
-  for (const { n, c } of ok) {
-    const N = n.toUpperCase()
-    votes.set(N, (votes.get(N) ?? 0) + c + (n === N ? 40 : 0))
-    sure.set(N, Math.max(sure.get(N) ?? 0, c))
-  }
-  const top = [...votes].sort((a, b) => b[1] - a[1])[0]
-  return top ? [top[0], sure.get(top[0])] : ["", 0]
-}
-
-const letters = (s) => s.toUpperCase().replace(/[^A-Z]/g, "")
-function edits(a, b) {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i]
-    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]))
-    row = next
-  }
-  return row[b.length]
-}
-
-/** Corrects one-letter slips with names already known, but only where that name is really printed. */
-export function settleNames(cards, known = []) {
-  const seen = cards.filter((c) => c.name).sort((a, b) => b.nameScore - a.nameScore).map((c) => c.name)
-  const names = [...known.map((n) => n.toUpperCase().trim()), ...seen].filter((n) => letters(n).length >= 6)
-  for (const c of cards) {
-    const near = c.name && names.find((n) => edits(letters(n), letters(c.name)) <= 1)
-    if (near) c.name = near
-    else {
-      const text = letters(c.text)
-      const printed = names.find((n) => {
-        const t = letters(n)
-        for (let i = 0; i + t.length <= text.length; i++) if (edits(t, text.slice(i, i + t.length)) <= t.length * 0.25) return true
-        return false
-      })
-      if (printed) c.name = printed
-    }
-  }
-}
-
-const count = (text, re) => new Set((text.match(re) ?? []).map((x) => x.toLowerCase())).size
-
-/** `readings` are several attempts at the same card, positions in card pixels. */
+/**
+ * Only details that can be trusted: a number that passes the checksum, a bank from the list,
+ * and an expiry date that at least two readings agree on. Name and CVV are left to the person.
+ * `readings` are several attempts at the same card side.
+ */
 export function parseCard(readings) {
-  const text = readings.map((r) => r.text).join("\n"), lines = readings.flatMap((r) => r.lines)
-  const number = findNumber(readings)
-  const payment = count(text, PAY_WORDS) + (number ? 6 : 0)
-  const id = count(text, ID_WORDS) * 1.5
-  const network = number ? detectNetwork(number)
-    : /\bvisa\b/i.test(text) ? "visa" : /master\s*card/i.test(text) ? "mastercard"
-      : /unionpay/i.test(text) ? "unionpay" : /american express/i.test(text) ? "amex" : ""
-  const [name, nameScore] = findName(lines)
+  const text = readings.map((r) => r.text).join("\n")
+  const dates = readings.map((r) => findExpiry(r.text)).filter(Boolean)
+  const expiry = dates.find((d) => dates.filter((o) => o.month === d.month && o.year === d.year).length > 1) ?? null
   return {
-    number, network, payment, id, name, nameScore, text,
-    expiry: findExpiry(text),
-    cvv: findCvv(readings, number),
+    number: findNumber(readings),
+    expiry,
     bank: BANKS.find(([, re]) => re.test(text))?.[0] ?? "",
     type: /\bcredit\b/i.test(text) ? "credit" : /prepaid/i.test(text) ? "prepaid" : /\bdebit\b/i.test(text) ? "debit" : "",
-    back: BACK_WORDS.test(text),
   }
 }

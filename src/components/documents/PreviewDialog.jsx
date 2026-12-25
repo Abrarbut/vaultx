@@ -57,7 +57,7 @@ function PreviewBody({ doc }) {
 export default function PreviewDialog({ doc, onClose }) {
   return (
     <Dialog open={!!doc} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         {doc && <PreviewBody key={doc.id} doc={doc} />}
       </DialogContent>
     </Dialog>

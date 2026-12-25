@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import { ChevronRight, FolderPlus, LayoutGrid, List, Search, Star, Upload } from "lucide-react"
+import { ChevronRight, FolderPlus, IdCard, LayoutGrid, List, Search, Star, Upload } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import {
     addTagToDocument, createFolder, deleteDocument, deleteFolder, downloadDocument,
@@ -16,6 +16,7 @@ import PreviewDialog from "@/components/documents/PreviewDialog"
 import PromptDialog from "@/components/documents/PromptDialog"
 import DetailsSheet from "@/components/documents/DetailsSheet"
 import { DocItem, FolderItem } from "@/components/documents/DocItem"
+import IdCardDialog from "@/components/cards/IdCardDialog"
 import ShareDialog from "@/components/documents/ShareDialog"
 
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
@@ -27,6 +28,7 @@ export default function Documents({ title = "Documents", only = null }) {
     const inputRef = useRef(null)
 
     const [shareDoc, setShareDoc] = useState(null)
+    const [idOpen, setIdOpen] = useState(false)
 
     const [docs, setDocs] = useState([])
     const [folders, setFolders] = useState([])
@@ -239,6 +241,9 @@ export default function Documents({ title = "Documents", only = null }) {
                 <h1 className="text-2xl font-semibold">{title}</h1>
                 <div className="flex gap-2">
                     <Button variant="outline" onClick={newFolder}><FolderPlus className="mr-2 h-4 w-4" />New folder</Button>
+                    {only?.includes("image") && (
+                        <Button variant="outline" onClick={() => setIdOpen(true)}><IdCard className="mr-2 h-4 w-4" />Add ID card</Button>
+                    )}
                     <Button onClick={() => inputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Upload</Button>
                 </div>
             </div>
@@ -330,6 +335,7 @@ export default function Documents({ title = "Documents", only = null }) {
             )}
 
             <PreviewDialog doc={preview} onClose={() => setPreview(null)} />
+            <IdCardDialog open={idOpen} onClose={() => setIdOpen(false)} onSaved={(d) => { setDocs((l) => [d, ...l]); setPreview(d) }} />
             <PromptDialog prompt={prompt} onClose={() => setPrompt(null)} />
             <ShareDialog
                 doc={shareDoc}
