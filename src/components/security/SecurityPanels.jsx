@@ -3,12 +3,10 @@ import { toast } from "sonner"
 import { Check, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
-import { useVault } from "@/context/VaultContext"
 import { isStrong } from "@/lib/password"
 import PasswordField from "@/components/PasswordField"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const WEAK = "Use 12+ characters with upper, lower, number and symbol"
@@ -31,67 +29,16 @@ const Check_ = ({ ok, text }) => (
 
 export function AccountPanel() {
   const { user, aal } = useAuth()
-  const { status } = useVault()
   return (
     <Panel title="Account and security status">
       <p>Email: <strong>{user?.email}</strong></p>
       <p>Account created: {fmt(user?.created_at)}</p>
       <p>Last sign-in: {fmt(user?.last_sign_in_at)}</p>
+      <p className="text-muted-foreground">You are signed out after 6 hours without use.</p>
       <ul className="space-y-1">
-        <Check_ ok={!!user?.email_confirmed_at} text="Email verified" />
-        <Check_ ok={aal?.nextLevel === "aal2"} text="Two-factor authentication enabled" />
-        <Check_ ok={status === "locked" || status === "unlocked"} text="Vault master password set" />
+        <Check_ ok={!!user?.email_confirmed_at} text={user?.email_confirmed_at ? "Email verified" : "Email not verified"} />
+        <Check_ ok={aal?.nextLevel === "aal2"} text={aal?.nextLevel === "aal2" ? "Two-factor authentication is on" : "Two-factor authentication is off"} />
       </ul>
-    </Panel>
-  )
-}
-
-export function MasterPanel() {
-  const { changeMaster } = useVault()
-  const [oldPw, setOldPw] = useState("")
-  const [newPw, setNewPw] = useState("")
-  const [busy, setBusy] = useState(false)
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (!isStrong(newPw)) return toast.error(WEAK)
-    setBusy(true)
-    try {
-      await changeMaster(oldPw, newPw)
-      setOldPw(""); setNewPw("")
-      toast.success("Master password changed. Your recovery code still works.")
-    } catch (err) { toast.error(err.message) }
-    setBusy(false)
-  }
-
-  return (
-    <Panel title="Change master password">
-      <form onSubmit={submit} className="space-y-3">
-        <div className="space-y-2">
-          <Label htmlFor="oldmp">Current master password</Label>
-          <Input id="oldmp" type="password" required value={oldPw}
-            onChange={(e) => setOldPw(e.target.value)} />
-        </div>
-        <PasswordField id="newmp2" label="New master password" value={newPw} onChange={setNewPw} />
-        <Button type="submit" disabled={busy}>{busy ? "Working..." : "Change master password"}</Button>
-      </form>
-    </Panel>
-  )
-}
-
-export function LockPanel() {
-  const { idleMin, setIdleMin, lock, status } = useVault()
-  return (
-    <Panel title="Vault auto-lock">
-      <div className="flex items-center gap-2">
-        <span>Lock after</span>
-        <select className="h-9 rounded-md border bg-background px-2" value={idleMin}
-          onChange={(e) => setIdleMin(Number(e.target.value))}>
-          {[1, 5, 15, 30].map((m) => <option key={m} value={m}>{m} min</option>)}
-        </select>
-        <span>of inactivity</span>
-      </div>
-      {status === "unlocked" && <Button variant="outline" onClick={lock}>Lock now</Button>}
     </Panel>
   )
 }
@@ -162,7 +109,7 @@ export function MfaPanel() {
           <p className="break-all text-xs text-muted-foreground">
             Or enter this key manually: <code>{enroll.secret}</code>
           </p>
-          <Input inputMode="numeric" maxLength={6} placeholder="6-digit code" required
+          <Input aria-label="6-digit code" inputMode="numeric" maxLength={6} placeholder="6-digit code" required
             value={code} onChange={(e) => setCode(e.target.value)} />
           <div className="flex gap-2">
             <Button type="submit" disabled={busy}>Verify and enable</Button>
@@ -196,7 +143,7 @@ export function PasswordPanel() {
         <Button type="submit" disabled={busy}>Change login password</Button>
       </form>
       <p className="text-xs text-muted-foreground">
-        This is separate from your master password, which encrypts the vault.
+        You sign in with this password, and it opens everything you saved. Keep it strong and private.
       </p>
     </Panel>
   )

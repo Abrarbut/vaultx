@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router-dom"
 import { toast } from "sonner"
 import {
-  Copy, Eye, EyeOff, Lock, Pencil, Plus, Search, Sparkles, Star, Trash2, User,
+  Copy, Eye, EyeOff, Pencil, Plus, Search, Sparkles, Star, Trash2, User,
 } from "lucide-react"
 import { useVault } from "@/context/VaultContext"
+import VaultWait from "@/components/VaultWait"
 import {
   CATEGORIES, deleteCredential, listCredentials, revealSecrets, saveCredential, setFavorite,
 } from "@/lib/credentials"
@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
@@ -55,33 +54,33 @@ function CredentialDialog({ dialog, onClose, onSave }) {
 
   return (
     <Dialog open={!!dialog} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{dialog?.row ? "Edit credential" : "New credential"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1">
-            <Label>Service / website</Label>
-            <Input required maxLength={255} value={f.name} onChange={set("name")} />
+            <Label htmlFor="cred-service-website">Service / website</Label>
+            <Input id="cred-service-website" required maxLength={255} value={f.name} onChange={set("name")} />
           </div>
           <div className="space-y-1">
-            <Label>URL</Label>
-            <Input type="url" placeholder="https://" maxLength={2048} value={f.url} onChange={set("url")} />
+            <Label htmlFor="cred-url">URL</Label>
+            <Input id="cred-url" type="url" placeholder="https://" maxLength={2048} value={f.url} onChange={set("url")} />
           </div>
           <div className="space-y-1">
-            <Label>Category</Label>
-            <select aria-label="Category" className={`${selectCls} w-full`} value={f.category} onChange={set("category")}>
+            <Label htmlFor="cred-category">Category</Label>
+            <select id="cred-category" aria-label="Category" className={`${selectCls} w-full`} value={f.category} onChange={set("category")}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div className="space-y-1">
-            <Label>Username or email</Label>
-            <Input autoComplete="off" value={f.username} onChange={set("username")} />
+            <Label htmlFor="cred-username-or-email">Username or email</Label>
+            <Input id="cred-username-or-email" autoComplete="off" value={f.username} onChange={set("username")} />
           </div>
           <div className="space-y-1">
-            <Label>Password</Label>
+            <Label htmlFor="cred-password">Password</Label>
             <div className="flex gap-2">
-              <Input
+              <Input id="cred-password"
                 type={show ? "text" : "password"} autoComplete="new-password"
                 value={f.password} onChange={set("password")}
               />
@@ -97,12 +96,12 @@ function CredentialDialog({ dialog, onClose, onSave }) {
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Notes</Label>
-            <Textarea rows={3} value={f.notes} onChange={set("notes")} />
+            <Label htmlFor="cred-notes">Notes</Label>
+            <Textarea id="cred-notes" rows={3} value={f.notes} onChange={set("notes")} />
           </div>
           <div className="space-y-1">
-            <Label>Tags (comma separated)</Label>
-            <Input value={f.tags} onChange={set("tags")} />
+            <Label htmlFor="cred-tags-comma-separated">Tags (comma separated)</Label>
+            <Input id="cred-tags-comma-separated" value={f.tags} onChange={set("tags")} />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Encrypting..." : "Save"}
@@ -115,7 +114,7 @@ function CredentialDialog({ dialog, onClose, onSave }) {
 
 export default function Credentials() {
   const vault = useVault()
-  const unlocked = vault.status === "unlocked"
+  const ready = vault.status === "ready"
 
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
@@ -132,9 +131,6 @@ export default function Credentials() {
       .finally(() => setLoading(false))
   }, [])
 
-  // Hide everything again when the vault locks
-  useEffect(() => { if (!unlocked) { setRevealed({}); setDialog(null) } }, [unlocked])
-
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return items.filter(
@@ -148,21 +144,7 @@ export default function Credentials() {
     )
   }, [items, search, category, favOnly])
 
-  if (!unlocked)
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Credentials</h1>
-        <Card className="max-w-lg">
-          <CardContent className="flex items-center gap-3 pt-6">
-            <Lock className="h-5 w-5 shrink-0" />
-            <p className="text-sm">
-              The vault is locked. <Link to="/security" className="underline">Unlock it in Security Center</Link> to
-              view or add credentials.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    )
+  if (!ready) return <VaultWait title="Credentials" />
 
   const openNew = () => setDialog({ row: null, secrets: {} })
 
@@ -221,7 +203,7 @@ export default function Credentials() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-semibold">Credentials</h1>
           {items.length > 0 && (
@@ -232,12 +214,12 @@ export default function Credentials() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1">
+        <div className="relative w-full sm:w-auto sm:min-w-48 sm:flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input aria-label="Search credentials" className="pl-9" placeholder="Search name, URL or tag" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <select aria-label="Filter by category" className={selectCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+        <select aria-label="Filter by category" className={`${selectCls} min-w-0 flex-1 sm:flex-none`} value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="all">All categories</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
@@ -253,9 +235,9 @@ export default function Credentials() {
       ) : (
         <div className="space-y-2">
           {visible.map((c) => (
-            <div key={c.id} className="rounded-lg border p-3">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
+            <div key={c.id} className="rounded-xl border bg-card p-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                <div className="min-w-0 sm:flex-1">
                   <p className="truncate font-medium">{c.name}</p>
                   {c.url && <p className="truncate text-xs text-muted-foreground">{c.url}</p>}
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -268,23 +250,23 @@ export default function Credentials() {
                     </code>
                   )}
                 </div>
-                <div className="flex flex-wrap justify-end">
-                  <Button variant="ghost" size="icon" title="Copy username" onClick={() => copy(c, "username")}>
+                <div className="-mb-1 flex justify-between border-t pt-1 sm:mb-0 sm:justify-end sm:border-0 sm:pt-0">
+                  <Button variant="ghost" size="icon" title="Copy username" aria-label="Copy username" onClick={() => copy(c, "username")}>
                     <User className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" title="Copy password" onClick={() => copy(c, "password")}>
+                  <Button variant="ghost" size="icon" title="Copy password" aria-label="Copy password" onClick={() => copy(c, "password")}>
                     <Copy className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" title="Reveal password" onClick={() => toggleReveal(c)}>
+                  <Button variant="ghost" size="icon" title="Reveal password" aria-label="Reveal password" onClick={() => toggleReveal(c)}>
                     {revealed[c.id] !== undefined ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </Button>
-                  <Button variant="ghost" size="icon" title="Favorite" onClick={() => toggleFav(c)}>
+                  <Button variant="ghost" size="icon" title="Favorite" aria-label="Favorite" onClick={() => toggleFav(c)}>
                     <Star className={`h-4 w-4 ${c.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
                   </Button>
-                  <Button variant="ghost" size="icon" title="Edit" onClick={() => openEdit(c)}>
+                  <Button variant="ghost" size="icon" title="Edit" aria-label="Edit" onClick={() => openEdit(c)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" title="Delete" onClick={() => remove(c)}>
+                  <Button variant="ghost" size="icon" title="Delete" aria-label="Delete" onClick={() => remove(c)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

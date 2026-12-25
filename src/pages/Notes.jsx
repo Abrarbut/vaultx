@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Link } from "react-router-dom"
 import { toast } from "sonner"
 import Markdown from "react-markdown"
-import { ArrowLeft, Download, Eye, Lock, Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
+import { ArrowLeft, Download, Eye, Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
 import { useVault } from "@/context/VaultContext"
+import VaultWait from "@/components/VaultWait"
 import {
   deleteNote, listNotes, revealNote, saveNote, setNoteFavorite,
 } from "@/lib/notes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
 
 const wordCount = (s) => s.trim() ? s.trim().split(/\s+/).length : 0
 const charCount = (s) => s.length
@@ -35,9 +34,21 @@ const mdCls =
   "[&_pre]:overflow-auto [&_pre]:rounded [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono " +
   "[&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3"
 
+const store = (vault, draft) =>
+  saveNote(
+    vault,
+    {
+      id: draft.id,
+      title: draft.title.trim() || "Untitled",
+      folder: draft.folder.trim(),
+      tags: parseTags(draft.tags),
+    },
+    draft.body
+  )
+
 export default function Notes() {
   const vault = useVault()
-  const unlocked = vault.status === "unlocked"
+  const ready = vault.status === "ready"
   const ver = useRef(0)
 
   const [items, setItems] = useState([])
@@ -57,23 +68,10 @@ export default function Notes() {
       .finally(() => setLoading(false))
   }, [])
 
-  useEffect(() => {
-    if (!unlocked) { setDraft(null); setDirty(false); setStatus("") }
-  }, [unlocked])
-
   const flush = async () => {
     const v = ver.current
     setStatus("Saving...")
-    const saved = await saveNote(
-      vault,
-      {
-        id: draft.id,
-        title: draft.title.trim() || "Untitled",
-        folder: draft.folder.trim(),
-        tags: parseTags(draft.tags),
-      },
-      draft.body
-    )
+    const saved = await store(vault, draft)
     setItems((l) => l.map((x) => (x.id === saved.id ? saved : x)))
     if (ver.current === v) setDirty(false)
     setStatus("Saved")
@@ -87,6 +85,19 @@ export default function Notes() {
     }, 1500)
     return () => clearTimeout(t)
   }, [draft, dirty])
+
+  // Leaving the page before the autosave: save at once, or ask before closing the tab.
+  const unsaved = useRef(null)
+  useEffect(() => { unsaved.current = dirty && draft ? { vault, draft } : null })
+  useEffect(() => {
+    const ask = (e) => { if (unsaved.current) e.preventDefault() }
+    window.addEventListener("beforeunload", ask)
+    return () => {
+      window.removeEventListener("beforeunload", ask)
+      const u = unsaved.current
+      if (u) store(u.vault, u.draft).catch((e) => toast.error(`The note was not saved: ${e.message}`))
+    }
+  }, [])
 
   const folders = useMemo(
     () => [...new Set(items.map((n) => n.folder).filter(Boolean))].sort(),
@@ -103,20 +114,7 @@ export default function Notes() {
     )
   }, [items, search, folder, favOnly])
 
-  if (!unlocked)
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Secure Notes</h1>
-        <Card className="max-w-lg">
-          <CardContent className="flex items-center gap-3 pt-6">
-            <Lock className="h-5 w-5 shrink-0" />
-            <p className="text-sm">
-              The vault is locked. <Link to="/security" className="underline">Unlock it in Security Center</Link>.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    )
+  if (!ready) return <VaultWait title="Secure Notes" />
 
   const edit = (k) => (e) => {
     ver.current++
@@ -170,7 +168,7 @@ export default function Notes() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-semibold">Secure Notes</h1>
           {items.length > 0 && <Badge variant="secondary" className="text-xs">{items.length}</Badge>}

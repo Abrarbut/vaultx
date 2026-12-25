@@ -1,5 +1,7 @@
 import { Zip, ZipPassThrough, strFromU8, strToU8, unzipSync } from "fflate"
 import { supabase } from "@/lib/supabase"
+import { getAccountKeys, getOldRecord } from "@/lib/vault"
+import { decryptText, importKey } from "@/lib/vaultCrypto"
 import { decryptBackup, encryptBackup, isEncryptedBackup } from "@/lib/backupCrypto"
 
 const BUCKET = "vault"
@@ -46,11 +48,10 @@ export async function listBackups() {
 
 // ---------- Data backup (encrypted with a backup password) ----------
 export async function createDataBackup(password) {
-  const { data: vs, error } = await supabase.from("vault_settings").select("*").maybeSingle()
-  if (error) throw error
+  const [keys, vs] = await Promise.all([getAccountKeys(), getOldRecord()])
   const data = {
     app: "vaultx", format: 1, created_at: new Date().toISOString(),
-    vault_settings: vs, tables: {},
+    keys, vault_settings: vs, tables: {},
   }
   for (const t of TABLES) data.tables[t] = await fetchAll(t)
   const text = await encryptBackup(password, JSON.stringify(data))
@@ -72,13 +73,26 @@ export async function parseDataBackup(fileText, password) {
   return data
 }
 
-// Restore test: proves every encrypted item still decrypts with the current vault key
+/** Opens an item with this account's key, or with the key stored inside the backup. */
+async function opener(vault, data) {
+  const keys = await Promise.all([data.keys?.key, data.keys?.old_key].filter(Boolean).map(importKey))
+  return async (payload, aad) => {
+    try { return { text: await vault.decrypt(payload, aad), current: true } } catch { /* not from this account */ }
+    for (const k of keys) {
+      try { return { text: await decryptText(k, payload, aad), current: false } } catch { /* try the next key */ }
+    }
+    return null
+  }
+}
+
+// Restore test: proves every encrypted item can still be opened
 export async function verifyDecryption(vault, data) {
+  const open = await opener(vault, data)
   const r = { checked: 0, failed: 0 }
   for (const [t, aad] of Object.entries(AAD))
     for (const row of data.tables[t]) {
       r.checked++
-      try { await vault.decrypt(row.payload, aad(row.id)) } catch { r.failed++ }
+      if (!(await open(row.payload, aad(row.id)))) r.failed++
     }
   return r
 }
@@ -111,22 +125,31 @@ async function insertRows(table, rows, userId, onConflict = "id") {
 }
 
 // Never overwrites existing rows. user_id is always forced to the signed-in user.
-export async function restoreData(data, { userId, restoreEncrypted, restoreVault }) {
+export async function restoreData(data, { userId, vault }) {
   const out = {}
-  if (restoreVault && data.vault_settings) {
-    const { user_id: _drop, ...vs } = data.vault_settings
-    const { data: ins, error } = await supabase
-      .from("vault_settings")
-      .upsert({ ...vs, user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true })
-      .select("user_id")
+  let unreadable = 0
+  let needsOldPassword = false
+  // A backup made before master passwords were removed: keep its record so the old password still opens it.
+  if (!data.keys && data.vault_settings && !(await getOldRecord())) {
+    const { error } = await supabase.from("vault_settings").insert({ ...data.vault_settings, user_id: userId })
     if (error) throw new Error(`vault_settings: ${error.message}`)
-    out.vault_settings = { added: ins.length, skipped: 1 - ins.length }
+    needsOldPassword = true
   }
   out.folders = await insertRows("folders", parentsFirst(data.tables.folders), userId)
   out.tags = await insertRows("tags", data.tables.tags, userId, "user_id,name")
-  if (restoreEncrypted)
-    for (const t of Object.keys(AAD)) out[t] = await insertRows(t, data.tables[t], userId)
-  return out
+  const open = await opener(vault, data)
+  for (const [t, aad] of Object.entries(AAD)) {
+    const rows = []
+    for (const row of data.tables[t]) {
+      const item = await open(row.payload, aad(row.id))
+      if (item?.current) rows.push(row)
+      else if (item) rows.push({ ...row, payload: await vault.encrypt(item.text, aad(row.id)) })
+      else if (needsOldPassword) rows.push(row)
+      else unreadable++
+    }
+    out[t] = await insertRows(t, rows, userId)
+  }
+  return { tables: out, unreadable, needsOldPassword }
 }
 
 // ---------- Files backup (zip) ----------

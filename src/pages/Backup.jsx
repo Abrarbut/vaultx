@@ -88,14 +88,11 @@ export default function Backup() {
     const lines = [
       `Created: ${new Date(data.created_at).toLocaleString()}`,
       ...Object.entries(data.tables).map(([t, r]) => `${t}: ${r.length}`),
-      `Vault key record: ${data.vault_settings ? "included" : "missing"}`,
     ]
-    if (vault.status === "unlocked") {
-      const d = await verifyDecryption(vault, data)
-      lines.push(d.failed
-        ? `FAILED: ${d.failed} of ${d.checked} encrypted items do not decrypt with your current vault key`
-        : `OK: all ${d.checked} encrypted items decrypt`)
-    } else lines.push("Unlock the vault to also test decryption.")
+    const d = await verifyDecryption(vault, data)
+    lines.push(d.failed
+      ? `${d.failed} of ${d.checked} encrypted items cannot be opened by this account`
+      : `OK: all ${d.checked} encrypted items can be opened`)
     setReport(lines)
   })
 
@@ -111,17 +108,13 @@ export default function Backup() {
       ])
     }
     const data = await parseDataBackup(await file.text(), restorePw)
-    const fresh = vault.status === "none"
-    if (!fresh && vault.status !== "unlocked") throw new Error("Unlock the vault first")
-    let restoreEncrypted = fresh ? !!data.vault_settings : true
-    if (!fresh && (await verifyDecryption(vault, data)).failed) restoreEncrypted = false
-    const r = await restoreData(data, { userId: user.id, restoreEncrypted, restoreVault: fresh })
+    if (vault.status !== "ready") throw new Error("Still loading. Try again in a moment.")
+    const r = await restoreData(data, { userId: user.id, vault })
+    if (r.needsOldPassword) vault.retry()
     setReport([
-      ...Object.entries(r).map(([t, v]) => `${t}: ${v.added} added, ${v.skipped} skipped`),
-      restoreEncrypted ? "" : "Encrypted items were skipped: this backup uses a different vault key.",
-      fresh && restoreEncrypted
-        ? "Reload the page, then unlock with the master password the backup was made with."
-        : "",
+      ...Object.entries(r.tables).map(([t, v]) => `${t}: ${v.added} added, ${v.skipped} skipped`),
+      r.unreadable ? `${r.unreadable} encrypted items were left out: they cannot be opened by this account.` : "",
+      r.needsOldPassword ? "Go to Security Center and enter the old master password to open the restored items." : "",
     ].filter(Boolean))
     await refresh()
   })
@@ -137,9 +130,9 @@ export default function Backup() {
 
       <Section title="1. Data backup (encrypted)">
         <p className="text-muted-foreground">
-          Credentials, secrets, cards, notes, folders, tags and your wrapped vault key, in one
-          file encrypted with a backup password. Use a different password from your master
-          password, and store it in a password manager. If you lose it, the backup is unreadable.
+          Credentials, secrets, cards, notes, folders and tags, in one file encrypted with a
+          backup password. Use a different password from your login, and store it in a
+          password manager. If you lose it, the backup is unreadable.
         </p>
         <PasswordField id="bkpw" label="Backup password" value={pw} onChange={setPw} />
         <div className="space-y-2">
@@ -168,10 +161,10 @@ export default function Backup() {
           Always run Test first. It changes nothing. Restore never overwrites existing items.
           For a full recovery, restore the data backup first, then the files zip.
         </p>
-        <Input type="file" accept=".vaultx,.zip,.json"
+        <Input aria-label="Backup file" type="file" accept=".vaultx,.zip,.json"
           onChange={(e) => { setFile(e.target.files[0] ?? null); setReport([]) }} />
         {file && !isZip && (
-          <Input type="password" placeholder="Backup password" autoComplete="off"
+          <Input aria-label="Password of the backup file" type="password" placeholder="Backup password" autoComplete="off"
             value={restorePw} onChange={(e) => setRestorePw(e.target.value)} />
         )}
         <div className="flex gap-2">

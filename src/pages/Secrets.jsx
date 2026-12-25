@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router-dom"
 import { toast } from "sonner"
-import { Copy, Eye, EyeOff, Lock, Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
+import { Copy, Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
 import { useVault } from "@/context/VaultContext"
+import VaultWait from "@/components/VaultWait"
 import {
   ENVIRONMENTS, SECRET_TYPES, deleteSecret, listSecrets, revealSecret, saveSecret, setSecretFavorite,
 } from "@/lib/secrets"
@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
@@ -60,55 +59,55 @@ function SecretDialog({ dialog, onClose, onSave }) {
 
   return (
     <Dialog open={!!dialog} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{dialog?.row ? "Edit secret" : "New secret"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1">
-            <Label>Name</Label>
-            <Input required maxLength={255} value={f.name} onChange={set("name")} />
+            <Label htmlFor="secr-name">Name</Label>
+            <Input id="secr-name" required maxLength={255} value={f.name} onChange={set("name")} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Provider</Label>
-              <Input maxLength={100} placeholder="GitHub, AWS..." value={f.provider} onChange={set("provider")} />
+              <Label htmlFor="secr-provider">Provider</Label>
+              <Input id="secr-provider" maxLength={100} placeholder="GitHub, AWS..." value={f.provider} onChange={set("provider")} />
             </div>
             <div className="space-y-1">
-              <Label>Project</Label>
-              <Input maxLength={100} value={f.project} onChange={set("project")} />
+              <Label htmlFor="secr-project">Project</Label>
+              <Input id="secr-project" maxLength={100} value={f.project} onChange={set("project")} />
             </div>
             <div className="space-y-1">
-              <Label>Type</Label>
-              <select aria-label="Type" className={`${selectCls} w-full`} value={f.secret_type} onChange={set("secret_type")}>
+              <Label htmlFor="secr-type">Type</Label>
+              <select id="secr-type" aria-label="Type" className={`${selectCls} w-full`} value={f.secret_type} onChange={set("secret_type")}>
                 {SECRET_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Environment</Label>
-              <select aria-label="Environment" className={`${selectCls} w-full`} value={f.environment} onChange={set("environment")}>
+              <Label htmlFor="secr-environment">Environment</Label>
+              <select id="secr-environment" aria-label="Environment" className={`${selectCls} w-full`} value={f.environment} onChange={set("environment")}>
                 {ENVIRONMENTS.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Secret value (encrypted)</Label>
-            <Textarea
+            <Label htmlFor="secr-secret-value-encrypted">Secret value (encrypted)</Label>
+            <Textarea id="secr-secret-value-encrypted"
               required rows={5} autoComplete="off" spellCheck={false}
               className="font-mono text-xs" value={f.value} onChange={set("value")}
             />
           </div>
           <div className="space-y-1">
-            <Label>Expiration date</Label>
-            <Input type="date" value={f.expires_at} onChange={set("expires_at")} />
+            <Label htmlFor="secr-expiration-date">Expiration date</Label>
+            <Input id="secr-expiration-date" type="date" value={f.expires_at} onChange={set("expires_at")} />
           </div>
           <div className="space-y-1">
-            <Label>Description (not encrypted)</Label>
-            <Textarea rows={2} maxLength={1000} value={f.description} onChange={set("description")} />
+            <Label htmlFor="secr-description-not-encrypted">Description (not encrypted)</Label>
+            <Textarea id="secr-description-not-encrypted" rows={2} maxLength={1000} value={f.description} onChange={set("description")} />
           </div>
           <div className="space-y-1">
-            <Label>Tags (comma separated)</Label>
-            <Input value={f.tags} onChange={set("tags")} />
+            <Label htmlFor="secr-tags-comma-separated">Tags (comma separated)</Label>
+            <Input id="secr-tags-comma-separated" value={f.tags} onChange={set("tags")} />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Encrypting..." : "Save"}
@@ -121,7 +120,7 @@ function SecretDialog({ dialog, onClose, onSave }) {
 
 export default function Secrets() {
   const vault = useVault()
-  const unlocked = vault.status === "unlocked"
+  const ready = vault.status === "ready"
 
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
@@ -138,8 +137,6 @@ export default function Secrets() {
       .catch((e) => toast.error(e.message))
       .finally(() => setLoading(false))
   }, [])
-
-  useEffect(() => { if (!unlocked) { setRevealed({}); setDialog(null) } }, [unlocked])
 
   const projects = useMemo(() => [...new Set(items.map((i) => i.project).filter(Boolean))].sort(), [items])
 
@@ -158,20 +155,7 @@ export default function Secrets() {
     )
   }, [items, search, env, project, favOnly])
 
-  if (!unlocked)
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Developer Secrets</h1>
-        <Card className="max-w-lg">
-          <CardContent className="flex items-center gap-3 pt-6">
-            <Lock className="h-5 w-5 shrink-0" />
-            <p className="text-sm">
-              The vault is locked. <Link to="/security" className="underline">Unlock it in Security Center</Link>.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    )
+  if (!ready) return <VaultWait title="Developer Secrets" />
 
   const hide = (id) => setRevealed((r) => { const { [id]: _, ...rest } = r; return rest })
 
@@ -232,7 +216,7 @@ export default function Secrets() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-semibold">Developer Secrets</h1>
           {items.length > 0 && <Badge variant="secondary" className="text-xs">{items.length}</Badge>}
@@ -241,16 +225,16 @@ export default function Secrets() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1">
+        <div className="relative w-full sm:w-auto sm:min-w-48 sm:flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input aria-label="Search secrets" className="pl-9" placeholder="Search name, provider, project, tag" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <select aria-label="Filter by environment" className={selectCls} value={env} onChange={(e) => setEnv(e.target.value)}>
+        <select aria-label="Filter by environment" className={`${selectCls} min-w-44 flex-1 sm:flex-none`} value={env} onChange={(e) => setEnv(e.target.value)}>
           <option value="all">All environments</option>
           {ENVIRONMENTS.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <select aria-label="Filter by project" className={selectCls} value={project} onChange={(e) => setProject(e.target.value)}>
+        <select aria-label="Filter by project" className={`${selectCls} min-w-32 flex-1 sm:flex-none`} value={project} onChange={(e) => setProject(e.target.value)}>
           <option value="all">All projects</option>
           {projects.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
@@ -268,9 +252,9 @@ export default function Secrets() {
           {visible.map((s) => {
             const ex = expiry(s.expires_at)
             return (
-              <div key={s.id} className="rounded-lg border p-3">
-                <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
+              <div key={s.id} className="rounded-xl border bg-card p-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <div className="min-w-0 sm:flex-1">
                     <p className="truncate font-medium">{s.name}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {[s.provider, s.project].filter(Boolean).join(" · ") || "No provider or project"}
@@ -290,20 +274,20 @@ export default function Secrets() {
                       </pre>
                     )}
                   </div>
-                  <div className="flex flex-wrap justify-end">
-                    <Button variant="ghost" size="icon" title="Copy" onClick={() => copy(s)}>
+                  <div className="-mb-1 flex justify-between border-t pt-1 sm:mb-0 sm:justify-end sm:border-0 sm:pt-0">
+                    <Button variant="ghost" size="icon" title="Copy" aria-label="Copy" onClick={() => copy(s)}>
                       <Copy className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" title="Reveal" onClick={() => toggleReveal(s)}>
+                    <Button variant="ghost" size="icon" title="Reveal" aria-label="Reveal" onClick={() => toggleReveal(s)}>
                       {revealed[s.id] !== undefined ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
-                    <Button variant="ghost" size="icon" title="Favorite" onClick={() => toggleFav(s)}>
+                    <Button variant="ghost" size="icon" title="Favorite" aria-label="Favorite" onClick={() => toggleFav(s)}>
                       <Star className={`h-4 w-4 ${s.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
                     </Button>
-                    <Button variant="ghost" size="icon" title="Edit" onClick={() => openEdit(s)}>
+                    <Button variant="ghost" size="icon" title="Edit" aria-label="Edit" onClick={() => openEdit(s)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" title="Delete" onClick={() => remove(s)}>
+                    <Button variant="ghost" size="icon" title="Delete" aria-label="Delete" onClick={() => remove(s)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
