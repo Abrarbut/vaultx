@@ -6,8 +6,6 @@ import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
-export const NOTICE = "The VaultX admin can view and remove uploaded files to stop harmful content."
-
 /** The one-time notice about file checks, and any warnings from the admin. */
 export default function Notices() {
   const [data, setData] = useState(null)
@@ -50,7 +48,6 @@ export default function Notices() {
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader><DialogTitle>Before you continue</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
-            <p><strong>{NOTICE}</strong></p>
             <p>This covers the files in Documents, Media & Files and Archives, including files you uploaded earlier. The admin page cannot open your passwords, secrets, cards or notes.</p>
             <p><Link to="/privacy" className="underline">Read the Privacy page</Link></p>
           </div>

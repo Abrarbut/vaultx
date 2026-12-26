@@ -17,7 +17,6 @@ import PromptDialog from "@/components/documents/PromptDialog"
 import DetailsSheet from "@/components/documents/DetailsSheet"
 import { DocItem, FolderItem } from "@/components/documents/DocItem"
 import IdCardDialog from "@/components/cards/IdCardDialog"
-import { NOTICE } from "@/components/Notices"
 import ShareDialog from "@/components/documents/ShareDialog"
 
 const selectCls = "h-9 rounded-md border bg-background px-2 text-sm"
@@ -299,7 +298,6 @@ export default function Documents({ title = "Documents", only = null }) {
                     }`}
             >
                 Drag and drop files here to upload{crumbs.length ? ` into "${crumbs[crumbs.length - 1].name}"` : ""} (max 50 MB each)
-                <span className="mt-1 block text-xs">{NOTICE}</span>
                 <input ref={inputRef} type="file" multiple hidden
                     onChange={(e) => { handleFiles(e.target.files); e.target.value = "" }} />
             </div>

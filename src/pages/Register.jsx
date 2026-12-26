@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { GOOGLE_LOGIN, supabase } from "@/lib/supabase"
 import { authMessage } from "@/lib/authMessage"
-import { NOTICE } from "@/components/Notices"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -90,7 +89,7 @@ export default function Register() {
             </>
           )}
           <p className="mt-4 text-xs text-muted-foreground">
-            {NOTICE} The admin also sees your name, email, item counts and activity. <Link to="/privacy" className="underline">Privacy</Link>
+            The admin can only sees your name, email, item counts and activity. <Link to="/privacy" className="underline">Privacy</Link>
           </p>
           <p className="mt-4 text-sm">
             Already have an account? <Link to="/login" className="underline">Sign in</Link>

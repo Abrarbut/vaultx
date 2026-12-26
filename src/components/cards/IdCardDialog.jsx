@@ -4,7 +4,6 @@ import { useAuth } from "@/context/AuthContext"
 import { createReader, cropCard } from "@/lib/cardScan"
 import { bothSides, rotate } from "@/lib/cardVision"
 import { createFolder, listFolders, uploadDocument } from "@/lib/documents"
-import { NOTICE } from "@/components/Notices"
 import CameraCapture from "@/components/cards/CameraCapture"
 import SidePhoto from "@/components/cards/SidePhoto"
 import { Button } from "@/components/ui/button"
@@ -66,7 +65,7 @@ function IdForm({ onSaved, onClose }) {
         <Label htmlFor="id-name">Name</Label>
         <Input id="id-name" required pattern=".*\S.*" maxLength={100} placeholder="Student card" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
-      <p className="text-xs text-muted-foreground">Saved as a picture in Media & Files. {NOTICE}</p>
+      <p className="text-xs text-muted-foreground">Saved as a picture in Media & Files.</p>
       <Button type="submit" className="w-full" disabled={busy || !(photos.Front || photos.Back)}>{busy ? "Saving..." : "Save ID card"}</Button>
     </form>
   )

@@ -1,6 +1,5 @@
 
 import { Link } from "react-router-dom"
-import { NOTICE } from "@/components/Notices"
 
 const H = ({ children }) => (
   <h2 className="text-base font-semibold">{children}</h2>
