@@ -1,9 +1,11 @@
 import { useRef, useState } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { toast } from "sonner"
-import { Camera, Trash2 } from "lucide-react"
+import { Camera, Crop, Trash2 } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
-import { DETAIL_KEYS, makePhoto, saveProfile } from "@/lib/profile"
+import { DETAIL_KEYS, saveProfile } from "@/lib/profile"
+import { loadPicture } from "@/lib/photo"
+import PhotoEditor from "@/components/PhotoEditor"
 import ProfilePhoto from "@/components/ProfilePhoto"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,7 +25,8 @@ function ProfileForm({ profile, setProfile }) {
   const navigate = useNavigate()
   const picker = useRef(null)
   const [busy, setBusy] = useState(false)
-  const [photo, setPhoto] = useState(null) // { blob, url } chosen here; { blob: null } means remove
+  const [photo, setPhoto] = useState(null) // { blob, url, picture } chosen here; { blob: null } means remove
+  const [editing, setEditing] = useState(null) // the full picture, while the editor is open
   const [form, setForm] = useState(() =>
     Object.fromEntries(["display_name", ...DETAIL_KEYS].map((k) => [k, profile[k]])))
   const edit = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -34,10 +37,11 @@ function ProfileForm({ profile, setProfile }) {
     const file = e.target.files[0]
     e.target.value = ""
     if (!file) return
-    try {
-      const blob = await makePhoto(file)
-      setPhoto({ blob, url: URL.createObjectURL(blob) })
-    } catch (err) { toast.error(err.message) }
+    try { setEditing(await loadPicture(file)) } catch (err) { toast.error(err.message) }
+  }
+  // A photo chosen just now is edited from the full picture; a saved one only from what was saved.
+  const editAgain = async () => {
+    try { setEditing(photo?.picture ?? await loadPicture(shown)) } catch (err) { toast.error(err.message) }
   }
 
   const save = async (e) => {
@@ -69,6 +73,11 @@ function ProfileForm({ profile, setProfile }) {
                 <Button type="button" variant="outline" disabled={busy} onClick={pick}>
                   {shown ? "Change photo" : "Add photo"}
                 </Button>
+                {shown && (
+                  <Button type="button" variant="outline" disabled={busy} onClick={editAgain}>
+                    <Crop className="mr-1 h-4 w-4" />Crop & filters
+                  </Button>
+                )}
                 {shown && (
                   <Button type="button" variant="ghost" disabled={busy} onClick={() => setPhoto({ blob: null, url: null })}>
                     <Trash2 className="mr-1 h-4 w-4" />Remove
@@ -102,6 +111,11 @@ function ProfileForm({ profile, setProfile }) {
             <Button type="button" variant="outline" disabled={busy} onClick={() => navigate("/settings")}>Cancel</Button>
           </div>
         </form>
+        <PhotoEditor picture={editing} onCancel={() => setEditing(null)}
+          onDone={(blob) => {
+            setPhoto({ blob, url: URL.createObjectURL(blob), picture: editing })
+            setEditing(null)
+          }} />
       </CardContent>
     </Card>
   )
