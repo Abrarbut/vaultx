@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { getMyStorage, roomError } from "@/lib/storage"
 
 const BUCKET = "vault"
 const safeName = (n) => n.replace(/[^a-zA-Z0-9._-]/g, "_")
@@ -14,6 +15,8 @@ export async function listDocuments() {
 }
 
 export async function uploadDocument(file, userId, folderId, onProgress) {
+  const full = roomError(await getMyStorage().catch(() => null), file.size)
+  if (full) throw new Error(full)
   const path = `${userId}/${crypto.randomUUID()}-${safeName(file.name)}`
   const {
     data: { session },

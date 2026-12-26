@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useOutletContext } from "react-router-dom"
 import { toast } from "sonner"
 import { FolderOpen, RefreshCw } from "lucide-react"
 import { getActivity, getAudit, getOverview, getUsers } from "@/lib/admin"
+import StorageLimits from "@/components/admin/StorageLimits"
 import UserFiles from "@/components/admin/UserFiles"
 import { isAdmin } from "@/lib/monitor"
 import { fmtBytes } from "@/lib/files"
@@ -45,12 +46,13 @@ export default function Admin() {
   const [period, setPeriod] = useState("daily")
   const [filter, setFilter] = useState("")
   const [selected, setSelected] = useState(null)
+  const { loadWaiting } = useOutletContext()
 
   const load = useCallback(async () => {
     setBusy(true)
     try {
       const [overview, users, activity, audit] = await Promise.all([getOverview(), getUsers(), getActivity(), getAudit()])
-      setData({ overview, users, activity, audit })
+      setData({ overview, users, activity, audit, loadedAt: Date.now() })
     } catch (e) { toast.error(e.message) }
     setBusy(false)
   }, [])
@@ -120,6 +122,8 @@ export default function Admin() {
 
           <Input aria-label="Filter by name or email" placeholder="Filter by name or email..."
             className="max-w-sm" value={filter} onChange={(e) => setFilter(e.target.value)} />
+
+          <StorageLimits key={data.loadedAt} match={match} onChange={loadWaiting} />
 
           <Card>
             <CardHeader><CardTitle className="text-sm">Users and what they store</CardTitle></CardHeader>

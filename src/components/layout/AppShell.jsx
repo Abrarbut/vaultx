@@ -8,6 +8,7 @@ import { NAV } from "@/components/layout/nav"
 import { supabase } from "@/lib/supabase"
 import { recordVisit } from "@/lib/admin"
 import { isAdmin } from "@/lib/monitor"
+import { countWaiting } from "@/lib/storage"
 import { getProfile } from "@/lib/profile"
 import { useAuth } from "@/context/AuthContext"
 import { Button } from "@/components/ui/button"
@@ -32,6 +33,11 @@ export default function AppShell() {
     recordVisit()
     isAdmin().then(setAdmin).catch(() => setAdmin(false))
   }, [user?.id])
+
+  // Shown next to Admin in the menu: people waiting for more storage
+  const [waiting, setWaiting] = useState(0)
+  const loadWaiting = useCallback(() => countWaiting().then(setWaiting).catch(() => {}), [])
+  useEffect(() => { if (admin) loadWaiting() }, [admin, loadWaiting])
 
   const loadProfile = useCallback(() =>
     getProfile()
@@ -73,6 +79,9 @@ export default function AppShell() {
               }
             >
               <Icon className="h-4 w-4" /> {label}
+              {to === "/admin" && waiting > 0 && (
+                <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground" aria-label={`${waiting} waiting`}>{waiting}</span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -139,7 +148,7 @@ export default function AppShell() {
         <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-10 outline-none md:p-6">
           <Notices key={user?.id} />
           <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading...</p>}>
-            <Outlet context={{ profile, setProfile, loadProfile, profileFailed }} />
+            <Outlet context={{ profile, setProfile, loadProfile, profileFailed, loadWaiting }} />
           </Suspense>
         </main>
       </div>

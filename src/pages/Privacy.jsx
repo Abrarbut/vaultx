@@ -19,7 +19,7 @@ export default function Privacy() {
       <H>What else the admin can see</H>
       <ul className="list-disc space-y-1 pl-5">
         <li>Your name, your email, when you joined, and when you last logged in or used VaultX.</li>
-        <li>How many files, credentials, secrets, cards, notes and share links you have, your file types, and how much storage you use.</li>
+        <li>How many files, credentials, secrets, cards, notes and share links you have, your file types, how much storage you use, and any request for more storage.</li>
         <li>A log of your actions and their times, such as login, upload, download, share, edit and delete.</li>
       </ul>
 

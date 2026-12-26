@@ -8,16 +8,13 @@ import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
 import { getTheme, setTheme } from "@/lib/theme"
 import { useInstalled } from "@/lib/install"
-import { fmtBytes } from "@/lib/files"
+import StoragePanel from "@/components/StoragePanel"
 import ProfilePhoto from "@/components/ProfilePhoto"
 import InstallButton from "@/components/InstallButton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-
-const FREE_TIER_BYTES = 1024 * 1024 * 1024
 
 function Panel({ icon: Icon, title, children }) {
   return (
@@ -81,8 +78,6 @@ export default function Settings() {
     await supabase.auth.signOut({ scope: "local" })
     navigate("/login")
   }
-
-  const pct = usage ? Math.min(100, (usage.bytes / FREE_TIER_BYTES) * 100) : 0
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -151,14 +146,7 @@ export default function Settings() {
       <Panel icon={Info} title="Storage & data">
         {usage ? (
           <>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Used</span>
-                <span className="font-medium">{fmtBytes(usage.bytes)} of {fmtBytes(FREE_TIER_BYTES)}</span>
-              </div>
-              <Progress value={pct} />
-              <p className="text-xs text-muted-foreground">App-calculated from file records.</p>
-            </div>
+            <StoragePanel appBytes={usage.bytes} />
             <div className="grid grid-cols-3 gap-2 text-center">
               {[
                 { label: "Files", val: usage.files },

@@ -7,13 +7,13 @@ import {
 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
+import { getMyStorage } from "@/lib/storage"
 import { fmtBytes } from "@/lib/files"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
 
-const FREE_TIER_BYTES = 1024 * 1024 * 1024
 
 function StatCard({ icon: Icon, label, value, sub, to }) {
   const inner = (
@@ -141,7 +141,10 @@ export default function Overview() {
     return () => { cancelled = true }
   }, [])
 
-  const pct = stats ? Math.min(100, (stats.totalBytes / FREE_TIER_BYTES) * 100) : 0
+  const [storage, setStorage] = useState(null)
+  useEffect(() => { getMyStorage().then(setStorage).catch(() => {}) }, [])
+  const used = storage?.used ?? stats?.totalBytes
+  const pct = storage?.limit ? Math.min(100, (used / storage.limit) * 100) : null
   const level = pct >= 90 ? "text-red-500" : pct >= 75 ? "text-yellow-600" : "text-muted-foreground"
 
   return (
@@ -185,11 +188,11 @@ export default function Overview() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Progress value={pct} />
+            {pct !== null && <Progress value={pct} aria-label="Storage used" />}
             <p className={`text-xs ${level}`}>
-              {stats ? fmtBytes(stats.totalBytes) : "..."} of {fmtBytes(FREE_TIER_BYTES)} used ({pct.toFixed(1)}%)
+              {used === undefined ? "..." : fmtBytes(used)}{pct !== null && ` of ${fmtBytes(storage.limit)}`} used
             </p>
-            <p className="text-xs text-muted-foreground">Calculated from file records, not provider metrics.</p>
+            {pct >= 75 && <Link to="/settings" className="text-xs underline">Ask for more storage</Link>}
           </CardContent>
         </Card>
 
