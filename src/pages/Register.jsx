@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import PasswordField from "@/components/PasswordField"
-import { isStrong } from "@/lib/password"
+import { PASSWORD_RULE, isStrong } from "@/lib/password"
 
 export default function Register() {
   const navigate = useNavigate()
@@ -20,7 +20,7 @@ export default function Register() {
   const onSubmit = async (e) => {
     e.preventDefault()
     if (!isStrong(password))
-      return toast.error("Password must be 12+ characters with upper, lower, number and symbol")
+      return toast.error(PASSWORD_RULE)
     setBusy(true)
     const { data, error } = await supabase.auth.signUp({
       email,

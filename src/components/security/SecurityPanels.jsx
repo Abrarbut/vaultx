@@ -3,13 +3,12 @@ import { toast } from "sonner"
 import { Check, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
-import { isStrong } from "@/lib/password"
+import { PASSWORD_RULE, isStrong } from "@/lib/password"
 import PasswordField from "@/components/PasswordField"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-const WEAK = "Use 12+ characters with upper, lower, number and symbol"
 const fmt = (d) => (d ? new Date(d).toLocaleString() : "Unknown")
 
 function Panel({ title, children }) {
@@ -127,7 +126,7 @@ export function PasswordPanel() {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!isStrong(pw)) return toast.error(WEAK)
+    if (!isStrong(pw)) return toast.error(PASSWORD_RULE)
     setBusy(true)
     const { error } = await supabase.auth.updateUser({ password: pw })
     setBusy(false)

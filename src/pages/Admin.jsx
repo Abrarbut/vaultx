@@ -126,7 +126,7 @@ export default function Admin() {
           <StorageLimits key={data.loadedAt} match={match} onChange={loadWaiting} />
 
           <Card>
-            <CardHeader><CardTitle className="text-sm">c seUsers and what they store</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-sm">see Users and what they store</CardTitle></CardHeader>
             <CardContent>
               <ul className="divide-y text-sm lg:hidden">
                 {data.users.filter(match).map((u) => (

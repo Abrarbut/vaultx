@@ -15,7 +15,7 @@ test("login page renders", async ({ page }) => {
 test("register shows password rules and Suggest fills a strong password", async ({ page }) => {
   await page.goto("/register")
   await page.locator("#password").fill("abc")
-  await expect(page.getByText("12+ characters")).toBeVisible()
+  await expect(page.getByText("At least 8 characters")).toBeVisible()
   await page.getByRole("button", { name: "Suggest" }).click()
   await expect(page.locator("#password")).toHaveValue(/^.{16}$/)
 })

@@ -27,12 +27,12 @@ export function generatePassword(length = 16) {
 
 export function checkPassword(pw = "") {
   return {
-    length: pw.length >= 12,
-    lower: /[a-z]/.test(pw),
-    upper: /[A-Z]/.test(pw),
+    length: pw.length >= 8,
+    letter: /\p{L}/u.test(pw),
     digit: /\d/.test(pw),
-    symbol: /[^A-Za-z0-9]/.test(pw),
+    symbol: /[^\p{L}\p{N}]/u.test(pw),
   }
 }
 
+export const PASSWORD_RULE = "Use at least 8 characters with a letter, a number and a special character"
 export const isStrong = (pw) => Object.values(checkPassword(pw)).every(Boolean)

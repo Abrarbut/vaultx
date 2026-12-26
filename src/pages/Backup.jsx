@@ -3,7 +3,7 @@ import { toast } from "sonner"
 import { Download, Upload } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { useVault } from "@/context/VaultContext"
-import { isStrong } from "@/lib/password"
+import { PASSWORD_RULE, isStrong } from "@/lib/password"
 import { fmtBytes } from "@/lib/files"
 import {
   createDataBackup, createFilesBackup, inspectFiles, listBackups, parseDataBackup,
@@ -66,7 +66,7 @@ export default function Backup() {
   }
 
   const dataBackup = () => run("data", async () => {
-    if (!isStrong(pw)) throw new Error("Use 12+ characters with upper, lower, number and symbol")
+    if (!isStrong(pw)) throw new Error(PASSWORD_RULE)
     if (pw !== pw2) throw new Error("Passwords do not match")
     const { blob, name } = await createDataBackup(pw)
     save(blob, name)

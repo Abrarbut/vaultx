@@ -7,9 +7,8 @@ import { Label } from "@/components/ui/label"
 import { checkPassword, generatePassword } from "@/lib/password"
 
 const RULES = [
-  ["length", "12+ characters"],
-  ["lower", "Lowercase letter"],
-  ["upper", "Uppercase letter"],
+  ["length", "At least 8 characters"],
+  ["letter", "Letter"],
   ["digit", "Number"],
   ["symbol", "Special character"],
 ]
