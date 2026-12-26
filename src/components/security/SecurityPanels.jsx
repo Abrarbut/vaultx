@@ -7,6 +7,7 @@ import { PASSWORD_RULE, isStrong } from "@/lib/password"
 import PasswordField from "@/components/PasswordField"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const fmt = (d) => (d ? new Date(d).toLocaleString() : "Unknown")
@@ -121,6 +122,7 @@ export function MfaPanel() {
 }
 
 export function PasswordPanel() {
+  const [current, setCurrent] = useState("")
   const [pw, setPw] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -128,16 +130,24 @@ export function PasswordPanel() {
     e.preventDefault()
     if (!isStrong(pw)) return toast.error(PASSWORD_RULE)
     setBusy(true)
-    const { error } = await supabase.auth.updateUser({ password: pw })
+    const { error } = await supabase.auth.updateUser({
+      password: pw, ...(current && { current_password: current }),
+    })
     setBusy(false)
     if (error) return toast.error(error.message)
-    setPw("")
+    setPw(""); setCurrent("")
     toast.success("Login password changed")
   }
 
   return (
     <Panel title="Change login password">
       <form onSubmit={submit} className="space-y-3">
+        <div className="space-y-2">
+          <Label htmlFor="currentlogin">Current password</Label>
+          <Input id="currentlogin" type="password" autoComplete="current-password"
+            value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <p className="text-xs text-muted-foreground">Leave this empty only if you sign in with Google and never set a password.</p>
+        </div>
         <PasswordField id="newlogin" label="New login password" value={pw} onChange={setPw} />
         <Button type="submit" disabled={busy}>Change login password</Button>
       </form>
