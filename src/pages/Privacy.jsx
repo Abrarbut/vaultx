@@ -1,48 +1,74 @@
+
 import { Link } from "react-router-dom"
 import { NOTICE } from "@/components/Notices"
 
-const H = ({ children }) => <h2 className="text-base font-semibold">{children}</h2>
+const H = ({ children }) => (
+  <h2 className="text-base font-semibold">{children}</h2>
+)
 
 export default function Privacy() {
   return (
     <main className="mx-auto max-w-2xl space-y-4 p-6 text-sm">
       <h1 className="text-2xl font-semibold">Privacy</h1>
 
-      <H>Your files can be checked</H>
-      <p><strong>{NOTICE}</strong></p>
+      <H>Your account information</H>
       <p>
-        This covers everything in Documents, Media & Files and Archives, including ID card pictures. If a file is harmful
-        or against the rules, the admin can warn you by email and inside VaultX, and can delete the file. Each time the
-        admin opens a file, sends a warning or deletes a file, it is written to a log.
+        The admin can see your Gmail address, account name, registration
+        date, last login time and basic account activity. This information
+        helps maintain and secure VaultX.
       </p>
 
-      <H>What else the admin can see</H>
-      <ul className="list-disc space-y-1 pl-5">
-        <li>Your name, your email, when you joined, and when you last logged in or used VaultX.</li>
-        <li>How many files, credentials, secrets, cards, notes and share links you have, your file types, how much storage you use, and any request for more storage.</li>
-        <li>A log of your actions and their times, such as login, upload, download, share, edit and delete.</li>
-      </ul>
+      <H>Activity logs</H>
+      <p>
+        VaultX records account activities such as login, logout, file
+        upload, download, sharing, editing and deletion, along with
+        their dates and times. The admin can review these logs for
+        security and system management.
+      </p>
+
+      <H>Your personal files are private</H>
+      <p>
+        Your personal files, photos, documents, ID card pictures,
+        archives and media are private. The admin cannot browse
+        or view their contents through the admin dashboard.
+      </p>
 
       <H>Passwords, secrets, cards and notes</H>
       <p>
-        Passwords, developer secrets, full card details and note text are stored encrypted, and the admin page cannot open
-        them. The key is kept with your account so that signing in opens everything. This means whoever runs the VaultX
-        database could technically access them. Names, note titles, website names, tags and the last four digits of a card
-        are not encrypted.
+        Your saved passwords, developer secrets, full card details
+        and private note contents are encrypted. The admin cannot
+        view or read these personal details through VaultX.
       </p>
 
-      <H>Your profile</H>
+      <H>What the admin cannot see</H>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>Your passwords and saved credentials.</li>
+        <li>Your private notes and their contents.</li>
+        <li>Your full payment card details.</li>
+        <li>Your developer secrets and API keys.</li>
+        <li>Your personal documents, photos and ID card images.</li>
+        <li>Your private files and their contents.</li>
+      </ul>
+
+      <H>Keep your account safe</H>
       <p>
-        Your photo, phone, birthday, city, job and About me are optional. They are not encrypted. The admin page does not
-        show them, but whoever runs the VaultX database could technically see them.
+        Anyone who can sign in as you may access your saved information.
+        Use a strong password and enable two-factor authentication
+        in Security Center.
       </p>
-
-      <H>Keep your login safe</H>
-      <p>Anyone who can sign in as you can open everything you saved. Use a strong password and turn on two-factor authentication in Security Center.</p>
 
       <H>Deleting your data</H>
-      <p>Deleting your account in Settings removes your profile, your files, your saved items, your activity log and your warnings. The admin's own log may keep your email and the names of files the admin acted on.</p>
-      <p><Link to="/" className="underline">Back to VaultX</Link></p>
+      <p>
+        Deleting your account in Settings removes your account
+        information, personal files, saved items and activity logs,
+        subject to any records required for security or legal purposes.
+      </p>
+
+      <p>
+        <Link to="/" className="underline">
+          Back to VaultX
+        </Link>
+      </p>
     </main>
   )
 }

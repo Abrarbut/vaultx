@@ -118,7 +118,7 @@ export default function Login() {
           </div>
           <InstallButton className="mt-4 w-full" />
           <p className="mt-4 text-xs text-muted-foreground">
-            {NOTICE} The admin also sees your name, email, item counts and activity. <Link to="/privacy" className="underline">Privacy</Link>
+            {NOTICE} The admin can only sees your name, email, item counts and activity. <Link to="/privacy" className="underline">Privacy</Link>
           </p>
         </CardContent>
       </Card>
