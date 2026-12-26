@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { GOOGLE_LOGIN, supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
 import { NOTICE } from "@/components/Notices"
+import InstallButton from "@/components/InstallButton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -71,7 +72,7 @@ export default function Login() {
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
-        <CardHeader><CardTitle>Sign in to VaultX</CardTitle></CardHeader>
+        <CardHeader><img src="/logo.svg" alt="" className="mb-2 h-12 w-12" /><CardTitle>Sign in to VaultX</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
@@ -115,6 +116,7 @@ export default function Login() {
             <Link to="/forgot-password" className="underline">Forgot password?</Link>
             <Link to="/register" className="underline">Create account</Link>
           </div>
+          <InstallButton className="mt-4 w-full" />
           <p className="mt-4 text-xs text-muted-foreground">
             {NOTICE} The admin also sees your name, email, item counts and activity. <Link to="/privacy" className="underline">Privacy</Link>
           </p>

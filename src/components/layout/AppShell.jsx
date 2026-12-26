@@ -1,17 +1,18 @@
-import { Suspense, useEffect, useState } from "react"
+import { Suspense, useCallback, useEffect, useState } from "react"
 import { NavLink, Outlet, useNavigate } from "react-router-dom"
 import {
-  Lock, LogOut, Menu, Search, Settings, Shield,
+  LogOut, Menu, Search, Settings, Shield, User,
 } from "lucide-react"
 import Notices from "@/components/Notices"
 import { NAV } from "@/components/layout/nav"
 import { supabase } from "@/lib/supabase"
 import { recordVisit } from "@/lib/admin"
 import { isAdmin } from "@/lib/monitor"
+import { getProfile } from "@/lib/profile"
 import { useAuth } from "@/context/AuthContext"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import ProfilePhoto from "@/components/ProfilePhoto"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -23,6 +24,8 @@ export default function AppShell() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [admin, setAdmin] = useState(false)
+  const [profile, setProfile] = useState(null)
+  const [profileFailed, setProfileFailed] = useState(false)
 
   // Only hides the links. The database itself refuses admin data to everyone else.
   useEffect(() => {
@@ -30,7 +33,11 @@ export default function AppShell() {
     isAdmin().then(setAdmin).catch(() => setAdmin(false))
   }, [user?.id])
 
-  const initial = (user?.email?.[0] ?? "U").toUpperCase()
+  const loadProfile = useCallback(() =>
+    getProfile()
+      .then((p) => { setProfile(p); setProfileFailed(false) })
+      .catch(() => setProfileFailed(true)), [])
+  useEffect(() => { loadProfile() }, [user?.id, loadProfile])
 
   const signOut = async () => {
     await supabase.auth.signOut()
@@ -50,7 +57,7 @@ export default function AppShell() {
         }`}
       >
         <div className="flex h-14 items-center gap-2 border-b px-4 font-semibold">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Lock className="h-4 w-4" /></span> VaultX
+          <img src="/favicon.svg" alt="" className="h-8 w-8" /> VaultX
         </div>
         <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto p-2">
           {NAV.filter((n) => admin || !n.adminOnly).map(({ to, label, icon: Icon }) => (
@@ -98,18 +105,20 @@ export default function AppShell() {
 
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu" />}>
-              <Avatar className="h-8 w-8">
-                <AvatarFallback>{initial}</AvatarFallback>
-              </Avatar>
+              <ProfilePhoto profile={profile} email={user?.email} className="size-8 text-sm" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="font-normal">
-                  <p className="truncate text-sm font-medium">{user?.email}</p>
+                  {profile?.display_name && <p className="truncate text-sm font-medium">{profile.display_name}</p>}
+                  <p className="truncate text-sm text-muted-foreground">{user?.email}</p>
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => navigate("/profile")}>
+                  <User className="mr-2 h-4 w-4" /> Profile
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/settings")}>
                   <Settings className="mr-2 h-4 w-4" /> Settings
                 </DropdownMenuItem>
@@ -130,7 +139,7 @@ export default function AppShell() {
         <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-10 outline-none md:p-6">
           <Notices key={user?.id} />
           <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading...</p>}>
-            <Outlet />
+            <Outlet context={{ profile, setProfile, loadProfile, profileFailed }} />
           </Suspense>
         </main>
       </div>

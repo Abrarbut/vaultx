@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wheel from public/logo.svg, scaled into the area every launcher shows -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="614" android:viewportHeight="614">
+    <group android:translateX="51" android:translateY="51">
+        <path android:pathData="M144,256a112,112 0,1 1,224 0a112,112 0,1 1,-224 0"
+            android:strokeColor="#FFF" android:strokeWidth="36" />
+        <path android:pathData="M139,139 L226,226 M373,139 L286,226 M139,373 L226,286 M373,373 L286,286"
+            android:strokeColor="#FFF" android:strokeWidth="40" android:strokeLineCap="round" />
+        <path android:pathData="M224.5,256a31.5,31.5 0,1 1,63 0a31.5,31.5 0,1 1,-63 0"
+            android:strokeColor="#FFF" android:strokeWidth="25" />
+    </group>
+</vector>

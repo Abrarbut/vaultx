@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate, useOutletContext } from "react-router-dom"
 import { toast } from "sonner"
 import {
   Download, Globe, Info, Lock, LogOut, Moon, Palette, Shield, Sun, Trash2, User,
@@ -7,12 +7,13 @@ import {
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
 import { getTheme, setTheme } from "@/lib/theme"
+import { useInstalled } from "@/lib/install"
 import { fmtBytes } from "@/lib/files"
+import ProfilePhoto from "@/components/ProfilePhoto"
+import InstallButton from "@/components/InstallButton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 
@@ -35,17 +36,14 @@ function Panel({ icon: Icon, title, children }) {
 export default function Settings() {
   const { user, aal } = useAuth()
   const navigate = useNavigate()
-  const [name, setName] = useState("")
+  const installed = useInstalled()
+  const { profile } = useOutletContext()
   const [themeVal, setThemeState] = useState(getTheme)
   const [usage, setUsage] = useState(null)
   const [typed, setTyped] = useState("")
   const [busy, setBusy] = useState(false)
-  const initial = (user?.email?.[0] ?? "U").toUpperCase()
 
   useEffect(() => {
-    supabase.from("profiles").select("display_name").maybeSingle()
-      .then(({ data }) => setName(data?.display_name ?? ""))
-
     Promise.all([
       supabase.from("documents").select("size_bytes"),
       supabase.from("credentials").select("id", { count: "exact", head: true }),
@@ -66,13 +64,6 @@ export default function Settings() {
       })
     })
   }, [])
-
-  const saveName = async () => {
-    const { error } = await supabase.from("profiles")
-      .update({ display_name: name.trim() }).eq("id", user.id)
-    if (error) return toast.error(error.message)
-    toast.success("Profile saved")
-  }
 
   const signOutAll = async () => {
     if (!confirm("Sign out from all devices including this one?")) return
@@ -99,23 +90,17 @@ export default function Settings() {
 
       {/* Profile */}
       <Panel icon={User} title="Profile">
-        <div className="flex items-center gap-4">
-          <Avatar className="h-16 w-16 text-xl">
-            <AvatarFallback>{initial}</AvatarFallback>
-          </Avatar>
+        <div className="flex flex-wrap items-center gap-4">
+          <ProfilePhoto profile={profile} email={user?.email} className="size-16 text-xl" />
           <div className="min-w-0 flex-1">
-            <p className="font-medium">{name || user?.email}</p>
+            <p className="truncate font-medium">{profile?.display_name || user?.email}</p>
             <p className="truncate text-muted-foreground">{user?.email}</p>
             <p className="text-xs text-muted-foreground">
               Joined {user?.created_at ? new Date(user.created_at).toLocaleDateString() : "-"}
             </p>
           </div>
+          <Button variant="outline" render={<Link to="/profile" />} nativeButton={false}>Edit profile</Button>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="dn">Display name</Label>
-          <Input id="dn" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <Button onClick={saveName}>Save profile</Button>
       </Panel>
 
       {/* Appearance */}
@@ -138,6 +123,13 @@ export default function Settings() {
           ))}
         </div>
       </Panel>
+
+      {!installed && (
+        <Panel icon={Download} title="Install app">
+          <p className="text-muted-foreground">Add VaultX to this phone or computer and open it like any other app.</p>
+          <InstallButton />
+        </Panel>
+      )}
 
       {/* Vault & Security Preferences */}
       <Panel icon={Shield} title="Security preferences">

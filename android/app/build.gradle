@@ -1,0 +1,36 @@
+plugins { id "com.android.application" version "9.5.3" }
+
+// The signing key lives outside the project. Losing it means installed apps can never be updated.
+def signing = new Properties()
+def signingFile = new File(System.getProperty("user.home"), "vaultx-signing/signing.properties")
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace = "dev.pages.myvaultx"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "dev.pages.myvaultx"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+    signingConfigs {
+        if (signing.storeFile) release {
+            storeFile = file(signing.storeFile)
+            storePassword = signing.storePassword
+            keyAlias = signing.keyAlias
+            keyPassword = signing.storePassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0" }

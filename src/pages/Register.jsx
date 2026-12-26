@@ -47,6 +47,7 @@ export default function Register() {
     <div className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
+          <img src="/logo.svg" alt="" className="mb-2 h-12 w-12" />
           <CardTitle>Create your VaultX account</CardTitle>
         </CardHeader>
         <CardContent>

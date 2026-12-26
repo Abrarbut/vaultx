@@ -31,11 +31,17 @@ export default function Privacy() {
         are not encrypted.
       </p>
 
+      <H>Your profile</H>
+      <p>
+        Your photo, phone, birthday, city, job and About me are optional. They are not encrypted. The admin page does not
+        show them, but whoever runs the VaultX database could technically see them.
+      </p>
+
       <H>Keep your login safe</H>
       <p>Anyone who can sign in as you can open everything you saved. Use a strong password and turn on two-factor authentication in Security Center.</p>
 
       <H>Deleting your data</H>
-      <p>Deleting your account in Settings removes your files, your saved items, your activity log and your warnings. The admin's own log may keep your email and the names of files the admin acted on.</p>
+      <p>Deleting your account in Settings removes your profile, your files, your saved items, your activity log and your warnings. The admin's own log may keep your email and the names of files the admin acted on.</p>
       <p><Link to="/" className="underline">Back to VaultX</Link></p>
     </main>
   )

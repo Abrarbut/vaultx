@@ -23,6 +23,7 @@ const Backup = lazy(() => import("@/pages/Backup"))
 const Admin = lazy(() => import("@/pages/Admin"))
 const Privacy = lazy(() => import("@/pages/Privacy"))
 const Monitor = lazy(() => import("@/pages/Monitor"))
+const Profile = lazy(() => import("@/pages/Profile"))
 const Settings = lazy(() => import("@/pages/Settings"))
 const Favorites = lazy(() => import("@/pages/Favorites"))
 const SharedFile = lazy(() => import("@/pages/SharedFile"))
@@ -70,6 +71,7 @@ export default function App() {
                   <Route path="/backup" element={<Backup />} />
                   <Route path="/admin" element={<Admin />} />
                   <Route path="/monitor" element={<Monitor />} />
+                  <Route path="/profile" element={<Profile />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="*" element={<NotFound />} />
                 </Route>

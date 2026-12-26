@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.pages.myvaultx",
+      "sha256_cert_fingerprints": ["BF:BC:8A:3D:F0:AC:E2:51:04:20:FD:91:D6:AC:8E:96:1D:5B:3D:F2:D4:EB:77:C2:55:2E:FF:FE:44:87:61:85"]
+    }
+  }
+]

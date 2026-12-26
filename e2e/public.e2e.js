@@ -24,3 +24,9 @@ test("invalid share link shows unavailable", async ({ page }) => {
   await page.goto("/s/" + "x".repeat(43))
   await expect(page.getByText(/link is unavailable/i)).toBeVisible()
 })
+
+test("Install app explains the steps when the browser has no install popup", async ({ page }) => {
+  await page.goto("/login")
+  await page.getByRole("button", { name: "Install app" }).click()
+  await expect(page.getByRole("dialog", { name: "Install VaultX" }).getByRole("listitem").first()).toBeVisible()
+})

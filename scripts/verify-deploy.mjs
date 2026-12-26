@@ -29,6 +29,12 @@ ok(hd(share, "referrer-policy").includes("no-referrer"), "Share pages send no re
 const robots = await fetch(`${base}/robots.txt`)
 ok((await robots.text()).includes("Disallow: /"), "robots.txt blocks indexing")
 
+const links = await fetch(`${base}/.well-known/assetlinks.json`)
+ok((await links.text()).includes('"dev.pages.myvaultx"'), "assetlinks.json is served for the Android app")
+
+const apk = await fetch(`${base}/VaultX.apk`)
+ok(Buffer.from(await apk.arrayBuffer()).subarray(0, 2).toString() === "PK", "VaultX.apk downloads")
+
 const scripts = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map((m) => m[1])
 ok(scripts.length > 0, "built scripts found")
 for (const s of scripts) {

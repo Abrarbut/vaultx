@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">VaultX</string>
+    <string name="site_url" translatable="false">https://myvaultx.pages.dev/</string>
+    <string name="asset_statements" translatable="false">
+        [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+           \"target\": { \"namespace\": \"web\", \"site\": \"https://myvaultx.pages.dev\" } }]
+    </string>
+    <color name="bar">#0A0A0A</color>
+</resources>
