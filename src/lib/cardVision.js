@@ -3,6 +3,14 @@ const WORK = 480
 export const CARD_W = 1280
 export const CARD_H = 807 // ID-1 card ratio, 85.6 x 54 mm
 
+/** The card-shaped frame shown over the camera, and the slightly larger area that is kept, in video pixels. */
+export function cameraFrame(width, height) {
+  const w = Math.min(width * 0.88, (height * 0.84 * CARD_W) / CARD_H), h = (w * CARD_H) / CARD_W
+  const frame = { x: (width - w) / 2, y: (height - h) / 2, w, h }
+  const edge = Math.min(w * 0.07, frame.x, frame.y)
+  return { frame, area: { x: frame.x - edge, y: frame.y - edge, w: w + edge * 2, h: h + edge * 2 } }
+}
+
 export function makeCanvas(w, h) {
   const c = document.createElement("canvas")
   c.width = Math.round(w)
@@ -209,19 +217,20 @@ function findRects(mask, w, h) {
   return found
 }
 
-function cut(src, r, k) {
+export function cut(src, r, k) {
   const long = Math.max(r.w, r.h) * k, short = Math.min(r.w, r.h) * k
   const c = makeCanvas(CARD_W, CARD_H), x = c.getContext("2d")
   x.imageSmoothingQuality = "high"
   x.translate(CARD_W / 2, CARD_H / 2)
   x.scale(CARD_W / long, CARD_H / short)
-  x.rotate(-(r.angle + (r.h > r.w ? Math.PI / 2 : 0)))
+  const a = r.angle + (r.h > r.w ? Math.PI / 2 : 0)
+  x.rotate(Math.PI * Math.round(a / Math.PI) - a) // straighten without turning it upside down
   x.drawImage(src, -r.cx * k, -r.cy * k)
   return { canvas: c, pixels: long }
 }
 
-/** Every card found in the photo, straightened to landscape, and how sharp each one is. */
-export function findCards(src) {
+/** Every card that covers between `least` and `most` of the photo, straightened to landscape, and how sharp each one is. */
+export function findCards(src, least = 0, most = Infinity) {
   const k = Math.max(src.width, src.height) / WORK
   const small = makeCanvas(src.width / k, src.height / k)
   small.getContext("2d").drawImage(src, 0, 0, small.width, small.height)
@@ -233,7 +242,7 @@ export function findCards(src) {
     let mask = Uint8Array.from(d, (v) => (v > t ? 1 : 0))
     mask = morph(morph(mask, w, h, 2, true), w, h, 2, false) // close gaps left by print
     mask = morph(morph(mask, w, h, 1, false), w, h, 1, true) // drop specks
-    const r = findRects(mask, w, h)
+    const r = findRects(mask, w, h).filter((q) => q.w * q.h >= w * h * least && q.w * q.h <= w * h * most)
     if (r.length > rects.length) rects = r
     if (rects.length) break
   }

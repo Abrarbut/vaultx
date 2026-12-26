@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Camera } from "lucide-react"
+import { cameraFrame, makeCanvas } from "@/lib/cardVision"
 import { Button } from "@/components/ui/button"
 
 const REASONS = {
@@ -8,11 +9,11 @@ const REASONS = {
   NotReadableError: "Another app is using the camera. Close it and try again.",
 }
 
-/** Live camera view. Calls onShot with one photo. */
+/** Live camera view with a card-shaped frame. Calls onShot with the photo and where the frame was in it. */
 export default function CameraCapture({ side, onShot, onCancel }) {
   const video = useRef(null)
   const [error, setError] = useState(navigator.mediaDevices ? "" : "This browser cannot open the camera here.")
-  const [ready, setReady] = useState(false)
+  const [size, setSize] = useState(null)
 
   useEffect(() => {
     if (!navigator.mediaDevices) return
@@ -29,26 +30,35 @@ export default function CameraCapture({ side, onShot, onCancel }) {
   }, [])
 
   const shoot = () => {
-    const v = video.current, c = document.createElement("canvas")
-    c.width = v.videoWidth
-    c.height = v.videoHeight
-    c.getContext("2d").drawImage(v, 0, 0)
-    c.toBlob((b) => onShot(new File([b], `camera-${Date.now()}.jpg`, { type: "image/jpeg" })), "image/jpeg", 0.95)
+    const v = video.current, { frame, area } = cameraFrame(v.videoWidth, v.videoHeight)
+    const c = makeCanvas(area.w, area.h)
+    c.getContext("2d").drawImage(v, -area.x, -area.y)
+    c.toBlob((b) => onShot(new File([b], `camera-${Date.now()}.jpg`, { type: "image/jpeg" }),
+      { w: frame.w / area.w, h: frame.h / area.h }), "image/jpeg", 0.95)
   }
+  const measure = (e) => setSize({ w: e.target.videoWidth, h: e.target.videoHeight })
+  const frame = size && cameraFrame(size.w, size.h).frame
+  const part = (n, of) => `${(n / of) * 100}%`
 
   return (
     <div className="space-y-3">
       {error ? (
         <p role="alert" className="text-sm text-destructive">{error}</p>
       ) : (
-        <video ref={video} autoPlay playsInline muted onLoadedMetadata={() => setReady(true)}
-          className="max-h-[55vh] w-full rounded-md bg-black object-contain" />
+        <div className="relative mx-auto overflow-hidden rounded-md bg-black"
+          style={size && { aspectRatio: `${size.w} / ${size.h}`, width: `min(100%, ${(55 * size.w) / size.h}vh)` }}>
+          <video ref={video} autoPlay playsInline muted onLoadedMetadata={measure} onResize={measure} className="block h-full w-full" />
+          {frame && (
+            <div aria-hidden="true" className="absolute rounded-xl border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
+              style={{ left: part(frame.x, size.w), top: part(frame.y, size.h), width: part(frame.w, size.w), height: part(frame.h, size.h) }} />
+          )}
+        </div>
       )}
       <p className="text-xs text-muted-foreground">
-        Show the {side.toLowerCase()} of the card. Hold it flat, fill the frame and avoid glare.
+        Fit the {side.toLowerCase()} of the card inside the white frame, sideways if it is a tall card. Avoid glare.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={shoot} disabled={!ready || !!error}><Camera className="mr-2 h-4 w-4" />Take photo of {side.toLowerCase()}</Button>
+        <Button type="button" onClick={shoot} disabled={!size || !!error}><Camera className="mr-2 h-4 w-4" />Take photo of {side.toLowerCase()}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
       </div>
     </div>

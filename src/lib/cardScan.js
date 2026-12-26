@@ -1,5 +1,5 @@
 // Crops an ID card photo and finds which way up it is. Everything happens in the browser.
-import { cleanEdges, findCards, forReading, rotate, toCanvas } from "@/lib/cardVision"
+import { cleanEdges, cut, findCards, forReading, rotate, toCanvas } from "@/lib/cardVision"
 
 const OFFLINE = "The card reader could not be downloaded. Check your internet connection."
 
@@ -11,10 +11,19 @@ async function download(load) {
   throw new Error(OFFLINE)
 }
 
-/** The card in the photo, cropped to its edges. `found` is false when no edges were seen. */
-export async function cropCard(file) {
-  const card = findCards(await toCanvas(file)).sort((a, b) => b.pixels - a.pixels)[0]
-  return { canvas: card.found ? cleanEdges(card.canvas) : card.canvas, found: card.found }
+/**
+ * The card in the photo, cropped to its edges. `found` is false when no edges were seen.
+ * `frame` is where the camera's card frame was, as parts of the photo. It is used when no edges are seen inside it.
+ */
+export async function cropCard(file, frame) {
+  const photo = await toCanvas(file)
+  // Smaller shapes are something printed on the card (a face photo, a box), not the card itself.
+  const [least, most] = frame ? [0.65, 1.05].map((part) => part * frame.w * frame.h) : [0.1]
+  const card = findCards(photo, least, most).sort((a, b) => b.pixels - a.pixels)[0]
+  if (card.found) return { canvas: cleanEdges(card.canvas), found: true }
+  if (!frame) return card
+  const w = frame.w * photo.width, h = frame.h * photo.height
+  return { canvas: cleanEdges(cut(photo, { w, h, cx: photo.width / 2, cy: photo.height / 2, angle: 0 }, 1).canvas), found: true }
 }
 
 /** How much readable text the picture holds this way up. */

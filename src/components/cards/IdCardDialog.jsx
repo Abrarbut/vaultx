@@ -23,12 +23,12 @@ function IdForm({ onSaved, onClose }) {
   const reader = useRef(null)
   useEffect(() => () => { reader.current?.close(); reader.current = null }, [])
 
-  const addPhoto = async (side, file) => {
+  const addPhoto = async (side, file, frame) => {
     const note = (text) => setNotes((n) => ({ ...n, [side]: text }))
     setCamera(null)
     note("Cropping...")
     try {
-      const { canvas, found } = await cropCard(file)
+      const { canvas, found } = await cropCard(file, frame)
       setPhotos((p) => ({ ...p, [side]: canvas }))
       note(found ? "Cropped. Turning it upright..." : "The card's edges were not found. Try a plain background in another colour.")
       const turn = await (reader.current ??= createReader()).turnOf(canvas).catch(() => 0)
@@ -51,7 +51,7 @@ function IdForm({ onSaved, onClose }) {
     } catch (err) { toast.error(err.message); setBusy(false) }
   }
 
-  if (camera) return <CameraCapture key={camera} side={camera} onShot={(s) => addPhoto(camera, s)} onCancel={() => setCamera(null)} />
+  if (camera) return <CameraCapture key={camera} side={camera} onShot={(s, frame) => addPhoto(camera, s, frame)} onCancel={() => setCamera(null)} />
 
   return (
     <form onSubmit={save} className="space-y-4">
