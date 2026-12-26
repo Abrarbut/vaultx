@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Download } from "lucide-react"
-import { askToInstall, installSteps, isAndroid, useInstalled } from "@/lib/install"
+import { askToInstall, installSteps, isAndroid, isApplePhone, useInstalled } from "@/lib/install"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
@@ -22,7 +22,10 @@ export default function InstallButton({ className }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Install VaultX</DialogTitle>
-            <DialogDescription>If you already installed it, open VaultX from your apps instead.</DialogDescription>
+            <DialogDescription>
+              {isApplePhone() && "iPhones and iPads cannot open APK files. These steps add the same app. "}
+              If you already installed it, open VaultX from your apps instead.
+            </DialogDescription>
           </DialogHeader>
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             {installSteps().map((s) => <li key={s}>{s}</li>)}

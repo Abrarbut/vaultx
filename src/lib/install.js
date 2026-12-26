@@ -36,13 +36,16 @@ export async function askToInstall() {
 
 export const isAndroid = (ua = navigator.userAgent) => /Android/.test(ua)
 
+// iPads describe themselves as Macs, but Macs have no touch screen
+export const isApplePhone = (ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints) =>
+  /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)
+
 export function installSteps(ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints) {
-  // iPads describe themselves as Macs, but Macs have no touch screen
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1))
+  if (isApplePhone(ua, touchPoints))
     return [
       "Open this page in Safari.",
       "Tap the Share button (a square with an arrow pointing up).",
-      "Tap Add to Home Screen, then tap Add.",
+      "Scroll down, tap Add to Home Screen, then tap Add.",
     ]
   if (isAndroid(ua))
     return [
