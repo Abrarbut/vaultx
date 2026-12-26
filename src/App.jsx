@@ -28,6 +28,9 @@ const Settings = lazy(() => import("@/pages/Settings"))
 const Favorites = lazy(() => import("@/pages/Favorites"))
 const SharedFile = lazy(() => import("@/pages/SharedFile"))
 
+// On phones, messages at the bottom would cover buttons such as Save
+const PHONE = window.matchMedia("(max-width: 767px)").matches
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -77,7 +80,7 @@ export default function App() {
                 </Route>
               </Route>
             </Routes>
-            <Toaster richColors />
+            <Toaster richColors position={PHONE ? "top-center" : "bottom-right"} mobileOffset={{ top: 64 }} />
           </VaultProvider>
         </AuthProvider>
       </BrowserRouter>
