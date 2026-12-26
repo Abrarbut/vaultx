@@ -1,5 +1,5 @@
 // Crops an ID card photo and finds which way up it is. Everything happens in the browser.
-import { cleanEdges, cut, findCards, forReading, rotate, toCanvas } from "@/lib/cardVision"
+import { CARD_H, CARD_W, cleanEdges, cutCard, cutFrame, findCards, forReading, leastInFrame, rotate, toCanvas } from "@/lib/cardVision"
 
 const OFFLINE = "The card reader could not be downloaded. Check your internet connection."
 
@@ -11,19 +11,25 @@ async function download(load) {
   throw new Error(OFFLINE)
 }
 
+/** A photo that already has the shape of a card is probably cropped, so only a large card inside it counts. */
+function leastInUpload({ width, height }) {
+  const ratio = Math.max(width, height) / Math.min(width, height)
+  const least = Math.abs(ratio / (CARD_W / CARD_H) - 1) < 0.04 ? 0.4 : 0.1
+  return { tall: least, wide: least }
+}
+
 /**
- * The card in the photo, cropped to its edges. `found` is false when no edges were seen.
- * `frame` is where the camera's card frame was, as parts of the photo. It is used when no edges are seen inside it.
+ * The card in the photo, cut along its edges. `found` is false when no edges were seen.
+ * `frame` is where the camera's card frame was, as parts of the photo.
  */
 export async function cropCard(file, frame) {
   const photo = await toCanvas(file)
   // Smaller shapes are something printed on the card (a face photo, a box), not the card itself.
-  const [least, most] = frame ? [0.65, 1.05].map((part) => part * frame.w * frame.h) : [0.1]
-  const card = findCards(photo, least, most).sort((a, b) => b.pixels - a.pixels)[0]
-  if (card.found) return { canvas: cleanEdges(card.canvas), found: true }
-  if (!frame) return card
-  const w = frame.w * photo.width, h = frame.h * photo.height
-  return { canvas: cleanEdges(cut(photo, { w, h, cx: photo.width / 2, cy: photo.height / 2, angle: 0 }, 1).canvas), found: true }
+  const cut = cutCard(photo, frame ? leastInFrame(photo, frame) : leastInUpload(photo), frame)
+  if (cut) return { canvas: cleanEdges(cut), found: true }
+  if (frame) return { canvas: cleanEdges(cutFrame(photo, frame)), found: false }
+  const card = findCards(photo, 0.1).sort((a, b) => b.pixels - a.pixels)[0]
+  return { canvas: card.found ? cleanEdges(card.canvas) : card.canvas, found: card.found }
 }
 
 /** How much readable text the picture holds this way up. */
@@ -49,7 +55,7 @@ export function createReader() {
   return {
     /** Quarter turns needed to make the text upright. */
     turnOf: (canvas) => inTurn(async (w) => {
-      const small = forReading(canvas, 1.25, 1.6)
+      const small = forReading(canvas, (1.25 * CARD_W) / Math.max(canvas.width, canvas.height), 1.6)
       let best = { turn: 0, score: 15 }
       for (const turn of [0, 2, 1, 3]) {
         const score = await legible(w, rotate(small, turn))

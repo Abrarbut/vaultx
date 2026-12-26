@@ -1,14 +1,17 @@
 // Finds cards in a photo and straightens them. Runs entirely in the browser.
+import { findQuad, flatten } from "@/lib/cardEdges"
+import { enhance } from "@/lib/cardEnhance"
+
 const WORK = 480
 export const CARD_W = 1280
+const SHARPEST = 2000 // longest side of a saved card, in pixels
 export const CARD_H = 807 // ID-1 card ratio, 85.6 x 54 mm
 
-/** The card-shaped frame shown over the camera, and the slightly larger area that is kept, in video pixels. */
-export function cameraFrame(width, height) {
-  const w = Math.min(width * 0.88, (height * 0.84 * CARD_W) / CARD_H), h = (w * CARD_H) / CARD_W
-  const frame = { x: (width - w) / 2, y: (height - h) / 2, w, h }
-  const edge = Math.min(w * 0.07, frame.x, frame.y)
-  return { frame, area: { x: frame.x - edge, y: frame.y - edge, w: w + edge * 2, h: h + edge * 2 } }
+/** Where the card-shaped frame is over the camera picture, as parts of its width and height. */
+export function cameraFrame(width, height, tall) {
+  const ratio = tall ? CARD_H / CARD_W : CARD_W / CARD_H
+  const w = Math.min(width * 0.86, height * 0.84 * ratio) / width, h = (w * width) / ratio / height
+  return { x: (1 - w) / 2, y: (1 - h) / 2, w, h }
 }
 
 export function makeCanvas(w, h) {
@@ -18,7 +21,7 @@ export function makeCanvas(w, h) {
   return c
 }
 
-export async function toCanvas(source, max = 2400) {
+export async function toCanvas(source, max = 3840) {
   const bmp = await createImageBitmap(source, { imageOrientation: "from-image" })
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const c = makeCanvas(bmp.width * k, bmp.height * k)
@@ -217,7 +220,7 @@ function findRects(mask, w, h) {
   return found
 }
 
-export function cut(src, r, k) {
+function cut(src, r, k) {
   const long = Math.max(r.w, r.h) * k, short = Math.min(r.w, r.h) * k
   const c = makeCanvas(CARD_W, CARD_H), x = c.getContext("2d")
   x.imageSmoothingQuality = "high"
@@ -229,8 +232,48 @@ export function cut(src, r, k) {
   return { canvas: c, pixels: long }
 }
 
-/** Every card that covers between `least` and `most` of the photo, straightened to landscape, and how sharp each one is. */
-export function findCards(src, least = 0, most = Infinity) {
+/** A card the same way round as the camera frame should nearly fill it. Turned the other way it can only be smaller. */
+export function leastInFrame({ width, height }, { w, h }) {
+  const area = w * h, tall = h * height > w * width
+  return { tall: area * (tall ? 0.55 : 0.28), wide: area * (tall ? 0.28 : 0.55) }
+}
+
+/** Corners of the card as parts of the photo or video, or null. `inside` is a box its middle must be in. */
+export function seeCard(src, width, height, least, inside, work = WORK) {
+  const k = Math.max(width, height) / work, small = makeCanvas(width / k, height / k)
+  const x = small.getContext("2d", { willReadFrequently: true }), { width: w, height: h } = small
+  x.imageSmoothingQuality = "high"
+  x.drawImage(src, 0, 0, w, h)
+  const box = inside && { x: inside.x * w, y: inside.y * h, w: inside.w * w, h: inside.h * h }
+  const card = findQuad(x.getImageData(0, 0, w, h), least, box)
+  return card && { tall: card.tall, corners: card.corners.map(([a, b]) => [(a + 0.5) / w, (b + 0.5) / h]) }
+}
+
+/** The card in the photo cut along its four sides and made clearer, or null. */
+export function cutCard(src, least, inside) {
+  const card = seeCard(src, src.width, src.height, least, inside)
+  if (!card) return null
+  const corners = card.corners.map(([a, b]) => [a * src.width, b * src.height])
+  // Keep the detail the camera saw: as many pixels as the card had in the photo, within limits.
+  const seen = Math.max(...[1, 3].map((i) => Math.hypot(corners[i][0] - corners[0][0], corners[i][1] - corners[0][1])))
+  const long = Math.min(SHARPEST, Math.max(CARD_W, seen)), short = (long * CARD_H) / CARD_W
+  const out = card.tall ? makeCanvas(short, long) : makeCanvas(long, short)
+  const flat = flatten(src.getContext("2d").getImageData(0, 0, src.width, src.height), corners, out.width, out.height)
+  const picture = new ImageData(flat, out.width, out.height)
+  enhance(picture)
+  out.getContext("2d").putImageData(picture, 0, 0)
+  return out
+}
+
+/** The part of the photo inside the camera frame. */
+export function cutFrame(src, f) {
+  const c = makeCanvas(f.w * src.width, f.h * src.height)
+  c.getContext("2d").drawImage(src, -f.x * src.width, -f.y * src.height)
+  return c
+}
+
+/** Every card that covers at least `least` of the photo, straightened to landscape, and how sharp each one is. */
+export function findCards(src, least = 0) {
   const k = Math.max(src.width, src.height) / WORK
   const small = makeCanvas(src.width / k, src.height / k)
   small.getContext("2d").drawImage(src, 0, 0, small.width, small.height)
@@ -242,7 +285,7 @@ export function findCards(src, least = 0, most = Infinity) {
     let mask = Uint8Array.from(d, (v) => (v > t ? 1 : 0))
     mask = morph(morph(mask, w, h, 2, true), w, h, 2, false) // close gaps left by print
     mask = morph(morph(mask, w, h, 1, false), w, h, 1, true) // drop specks
-    const r = findRects(mask, w, h).filter((q) => q.w * q.h >= w * h * least && q.w * q.h <= w * h * most)
+    const r = findRects(mask, w, h).filter((q) => q.w * q.h >= w * h * least)
     if (r.length > rects.length) rects = r
     if (rects.length) break
   }
@@ -300,7 +343,8 @@ export function cleanEdges(src) {
 
 /** One picture with both sides: upright cards side by side, wide cards one above the other. */
 export function bothSides(sides) {
-  const upright = sides[0].height > sides[0].width, size = 1000, gap = 40
+  const upright = sides[0].height > sides[0].width, gap = 40
+  const size = Math.min(SHARPEST, Math.max(1000, ...sides.map((c) => Math.max(c.width, c.height))))
   const boxes = sides.map((c) => (upright ? { w: (c.width * size) / c.height, h: size } : { w: size, h: (c.height * size) / c.width }))
   const sum = (k) => boxes.reduce((t, b) => t + b[k] + gap, gap), most = (k) => Math.max(...boxes.map((b) => b[k])) + gap * 2
   const out = makeCanvas(upright ? sum("w") : most("w"), upright ? most("h") : sum("h")), x = out.getContext("2d")
