@@ -206,6 +206,11 @@ export default function Notes() {
                 <div className="flex items-start gap-1">
                   <p className="min-w-0 flex-1 truncate text-sm font-medium">{n.title}</p>
                   {n.is_favorite && <Star className="h-4 w-4 shrink-0 fill-yellow-400 text-yellow-400" />}
+                  {/* Here as well as in the editor, so a note that cannot be opened can still be deleted */}
+                  <Button aria-label={`Delete ${n.title}`} variant="ghost" size="icon" className="-my-2 -mr-2 shrink-0"
+                    onClick={(e) => { e.stopPropagation(); remove(n) }}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {n.folder ? `${n.folder} · ` : ""}{new Date(n.updated_at).toLocaleDateString()}
